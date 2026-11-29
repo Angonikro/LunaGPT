@@ -1,6 +1,60 @@
 # Änderungsprotokoll
 
+## 1.13.3
+- Integrierte Hilfe vollständig um die vorhandenen Projektmanager-Funktionen erweitert: Dateibaum und Editor, Python-Prüfung und -Start, C/C++-Builds, CMake-Konfiguration und -Ziele, pkg-config-Bibliotheksauswahl, Programmargumente, Konsoleneingabe, Prozess-Stopp und interaktives GDB-Debugging.
+- Die Hilfe ist für Deutsch und Englisch ergänzt und beschreibt Voraussetzungen sowie die vorhandenen Ausführungsfreigaben.
+- Chat-Programmstart und die Abgrenzung zwischen Chat-Arbeitsbereich und ausgewähltem Projektordner werden in der Hilfe erklärt.
+- Projektmanager: Python-, C++-, CMake- und GDB-Starts werden in einer eigenen Prozessgruppe ausgeführt. Beim Stoppen oder Schließen werden dadurch auch zugehörige Unterprozesse beendet; fremde Prozesse bleiben unberührt.
+- Projektmanager: Prozessgruppen erhalten zunächst SIGTERM und nach einer kurzen Schonfrist nötigenfalls SIGKILL. Das Fenster schließt erst nach der Beendigungsphase.
+- Nutzernachrichten werden samt Chat-Titelaktualisierung und Verlaufsvorbereitung in einem Hintergrundthread gespeichert und geladen.
+- KI-Antworten werden in einem Hintergrundthread dauerhaft gespeichert; die Oberfläche wartet nicht synchron auf SQLite.
+- Manuelles Hinzufügen, Bearbeiten und Löschen von Gesprächserinnerungen läuft asynchron.
+- Manuelles Hinzufügen und Löschen globaler Erinnerungen läuft asynchron.
+- Chat anlegen, umbenennen, archivieren und endgültig löschen laufen in Hintergrundthreads mit Transaktionen für Löschvorgänge.
+- Öffnen von Suchfundstellen und „Letzte Antwort vorlesen“ verwenden Hintergrundabfragen.
+- Datenbankprüfung, Schema-Updates und Indexaufbau erfolgen beim Start in einem Hintergrundthread mit einer kleinen Ladeanzeige.
+- C++-Einstiegssuche, Ermittlung der C++-Quelldateien, pkg-config-Abfragen und CMake-Ziel-/Artefaktsuche laufen in Hintergrundthreads.
+- Das schrittweise Anzeigen großer Chatlisten, Chatverläufe und Gedächtnislisten gibt der Oberfläche zwischen den Blöcken Zeit zur Verarbeitung anderer Eingaben.
+- Das Schließen des Projekteditors wartet nicht synchron auf laufende Hintergrundthreads oder Build-/Debug-Prozesse.
+- Gedächtnisschutz: Unterschiedliche Gesprächserinnerungen werden nicht aufgrund ähnlicher Titel überschrieben oder zusammengeführt.
+- Globaler Transfer ist transaktional: Nur ein exakt inhaltsgleicher Chat-Eintrag wird nach erfolgreicher Speicherung entfernt.
+- Globales und chatbezogenes Gedächtnis besitzen keine künstliche Eintragsgrenze; pro Anfrage werden bis zu 30 passende Einträge je Ebene in den KI-Kontext übernommen.
+- Gedächtnissuche und Relevanzbewertung laufen im Hintergrund.
+- Chatliste, Laden umfangreicher Chatverläufe, globale Chat-Suche und Gedächtnislisten werden asynchron geladen.
+- Chat-Import und -Export sowie das Einlesen von Anhängen laufen in Hintergrundthreads.
+- Erkennung von eSpeak-/MBROLA-Stimmen, Audioausgängen und Mikrofonen sowie der Soundtest laufen im Hintergrund.
+- Suchen, Lesen, Vergleichen und Wiederherstellen von Projektsicherungen laufen im Hintergrund.
+- Sicherung und Wiederherstellung des globalen Gedächtnisses laufen im Hintergrund und verwenden beim Import eine Datenbanktransaktion.
+- SQLite-WAL-Modus, Busy-Timeouts und Indizes unterstützen größere lokale Datenbanken.
+# Korrektur Prozessstart
+- Prozessgruppen werden über den Linux-Systembefehl `setsid` gestartet; dadurch ist der Start auch mit älteren PySide6-/Qt-Versionen möglich.
+- Desktop-Umgebungsvariablen bleiben für externe GUI-Programme erhalten; PySide6-interne Qt-Pluginpfade werden bei Bedarf bereinigt.
+# Korrektur – Programmstart aus KI-Chats
+- Vorhandene ausführbare Programme können im freigegebenen Projektordner bereits mit Lese- und Ausführungsfreigabe gestartet werden; Schreibfreigabe ist dafür nicht erforderlich.
+- Build- und Änderungsbefehle im ausgewählten Projektordner benötigen weiterhin zusätzlich die Schreibfreigabe.
+- Bereits vorhandene Programme im Chat-Arbeitsbereich werden als eigenständige Prozesse gestartet, statt den KI-Worker bis zum Programmende zu blockieren.
+- Beim Start externer Programme wird die Desktop-Sitzungsumgebung übernommen; PySide6-eigene Qt-Pluginpfade werden wie im Projektmanager aus der Umgebung entfernt.
+- Projektmanager, Paketabhängigkeiten und Versionsnummer bleiben unverändert.
+# Korrektur – automatische Projektordner-Zuordnung pro Chat
+- Neues Werkzeug `register_new_project_folder` ergänzt: Nach dem Erstellen eines eigenständigen neuen Projekts kann Luna dessen direkten Projekt-Unterordner dauerhaft dem aktuellen Chat zuordnen.
+- Registrierung prüft den direkten Unterordner, schließt typische Verzeichnisnamen wie `src`, `build`, `docs`, `data`, `assets` und `tests` aus und verlangt erkennbare Projekt-Einstiegs- oder Build-Dateien.
+- Die Projektzuordnung wird über ein Qt-Signal im GUI-Hauptthread gespeichert; die Projektanzeige des betroffenen Chats wird sofort aktualisiert.
+- Beim Registrieren wechselt auch der Agent-Kontext auf den neuen Projektstamm, damit anschließende Build- und Startbefehle relativ zum neuen Projektordner laufen.
+- Bestehende Chats und andere Chat-Projektzuordnungen bleiben unverändert. Die vorhandenen Freigaben gelten nur innerhalb des bereits freigegebenen übergeordneten Ordners weiter.
+- Die integrierte Hilfe wurde auf Deutsch und Englisch um die automatische Zuordnung neuer Projekte ergänzt.
+# Korrektur – Erstellen neuer Chats nach Worker-Ende 
+- `new_chat()` behandelt jetzt sicher bereits gelöschte `FunctionWorker`-Qt-Objekte und verwirft ungültige Python-Wrapper, statt beim Aufruf von `isRunning()` abzustürzen.
+- Ein eigener Pending-Status verhindert doppelte parallele Chat-Erstellungen; bei Erfolg oder Fehler wird er zurückgesetzt.
+# GDB-Erkennung nach Prozessgruppenstart
+- Debugger-Erkennung verwendet jetzt den gespeicherten ursprünglichen Programmnamen, wenn GDB über `setsid` gestartet wird. Dadurch wird ein laufender GDB-Prozess nicht mehr fälschlich als inaktiv erkannt.
+
 ## 1.13.2
+- Gedächtnisschutz korrigiert: unterschiedliche Gesprächserinnerungen werden nicht mehr aufgrund einer Titelähnlichkeit von 82 % überschrieben.
+- Chat- und globale Erinnerungen werden nur bei exakt identischem Inhalt als wiederholter Speichervorgang erkannt; ähnliche Witze und andere eigenständige Inhalte bleiben getrennt.
+- Globaler Transfer ist transaktional: Nur ein exakt inhaltsgleicher Eintrag wird nach erfolgreichem Speichern aus dem Gesprächsgedächtnis entfernt. Andere Chat-Erinnerungen und der Chatverlauf bleiben erhalten.
+- Keine künstliche Obergrenze für gespeicherte globale oder chatbezogene Erinnerungen; höchstens 30 passende Einträge je Ebene werden pro Anfrage in den KI-Kontext übernommen.
+- Suche und Relevanzbewertung beider Gedächtnisebenen laufen in einem QThread im Hintergrund.
+- SQLite-WAL-Modus, Busy-Timeouts und Indizes für Gedächtnis- und Chatabfragen ergänzt.
 - C++-Syntaxhervorhebung für `.cpp`, `.cc`, `.cxx`, `.c`, `.h`, `.hpp`, `.hh` und `.hxx` im Projektmanager ergänzt.
 - C++-Syntaxprüfung mit `g++ -fsyntax-only` sowie Builds mit `g++`/`c++` in ein Ziel innerhalb des ausgewählten Projektordners ergänzt.
 - Start vorhandener Python-Programme aus dem ausgewählten Projektordner ergänzt; Argumente werden unterstützt.

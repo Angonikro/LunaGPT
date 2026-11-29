@@ -1,4 +1,4 @@
-# LunaGPT 1.13.2
+# LunaGPT 1.13.3
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
@@ -44,7 +44,19 @@ Tastenkürzel: `Strg+N` neuer Chat, `Strg+F` globale Suche, `Strg+T` Design wech
 - **Zwei getrennte Gedächtnisebenen:** Das **globales Gedächtnis** speichert wichtige Projektentscheidungen, technische Lösungen und dauerhafte Arbeitsweisen chatübergreifend. 
 - Zusätzlich besitzt jeder Chat ein eigenes **Gesprächsgedächtnis** für den aktuellen Gesprächskontext. Beide Ebenen speichern und rufen passende Informationen automatisch ab. 
 - Beim Löschen eines Chats werden dessen Nachrichten und Chat-Erinnerungen gelöscht; globale Einträge bleiben erhalten. Globale Einträge zeigen ihren ursprünglichen Chat- oder Projektbezug als Herkunftshinweis. 
-- Beide Gedächtnisse lassen sich getrennt verwalten. Zugangsdaten und sensible persönliche/medizinische Angaben werden ausgeschlossen.
+- Beide Gedächtnisse lassen sich getrennt verwalten. Es gibt keine künstliche Obergrenze für gespeicherte Erinnerungen; die Auswahl für den KI-Kontext bleibt auf bis zu 30 passende Einträge je Gedächtnisebene begrenzt.
+- Jede unterschiedliche Erinnerung bleibt ein eigener Eintrag. Ähnliche Titel oder Themen führen nicht zum Überschreiben oder Zusammenführen; nur exakt identische Wiederholungen desselben Eintrags werden erkannt.
+- Eine Chat-Erinnerung darf nach erfolgreicher globaler Speicherung nur dann aus dem Gesprächsgedächtnis entfernt werden, wenn ihr Inhalt exakt identisch mit dem global gespeicherten Inhalt ist. Der Chatverlauf bleibt unverändert.
+- Die Suche und Relevanzbewertung im globalen und chatbezogenen Gedächtnis läuft in einem Hintergrundthread, damit umfangreiche Gedächtnisse die Oberfläche nicht blockieren.
+- Auch das Speichern von Nutzernachrichten und KI-Antworten, das Vorbereiten des Chatverlaufs sowie manuelle Gedächtnisänderungen laufen asynchron.
+- Chat-Erstellung, Umbenennen, Archivieren und Löschen sowie die Datenbankvorbereitung beim Programmstart blockieren den GUI-Hauptthread nicht.
+- C++-Einstiegssuche, Quelldatei-Ermittlung, pkg-config-Abfragen und CMake-Zielsuche laufen ebenfalls im Hintergrund. Große Chat- und Gedächtnislisten werden in kleinen UI-Blöcken aufgebaut.
+- Chatliste und Chatverläufe werden asynchron aus SQLite geladen; veraltete Worker-Ergebnisse werden beim schnellen Wechsel zwischen Chats verworfen.
+- Die globale Chat-Suche und die Listenansichten beider Gedächtnisebenen laden Daten im Hintergrund.
+- Chat-Import/-Export und das Einlesen von Datei- und Bildanhängen laufen in Hintergrundthreads.
+- Audio-Geräte- und Stimmen-Erkennung sowie der Soundtest blockieren den GUI-Thread nicht.
+- Suchen, Lesen, Vergleichen und Wiederherstellen von Projektsicherungen sowie Sicherung/Wiederherstellung des globalen Gedächtnisses laufen im Hintergrund.
+- Die Ergebnisse werden erst nach Abschluss über Qt-Signale an die Oberfläche übergeben; Widgets werden ausschließlich im GUI-Thread verändert.
 - **Projektänderungen vergleichen:** Der Projektmanager kann den aktuellen Editorinhalt mit der gespeicherten Datei vergleichen und zeigt einen Unified-Diff, bevor Änderungen gespeichert werden.
 
 ## Integrierte Entwicklungssteuerung im Projektmanager
@@ -64,6 +76,10 @@ gdb --batch --quiet -ex run -ex bt --args build/programm
 ```
 
 Die GDB-Oberfläche arbeitet interaktiv über GDB-Kommandos. Erkannte lokale Variablen, Funktionsargumente und überwachte Ausdrücke werden zusätzlich in einer tabellarischen Variablenansicht angezeigt. Eine zweite Debugger-Registerkarte sammelt Speicherauszüge (`x/16xb`) und CPU-Registerausgaben. Die vollständige Ausgabe bleibt zusätzlich in der Konsole.
+
+## Integrierte Hilfe in der Anwendung
+
+Die Schritt-für-Schritt-Hilfe ist direkt über die Hilfe-Schaltfläche beziehungsweise **Hilfe → Hilfe & Anleitung** erreichbar. Sie liegt auf Deutsch und Englisch vor und beschreibt den aktuellen Projektmanager einschließlich Python, C/C++, CMake, Bibliotheksauswahl über pkg-config, Programmargumenten, Konsoleneingabe, Fehlernavigation und interaktivem GDB-Debugging. Außerdem erläutert sie die erforderlichen Freigaben und die Trennung zwischen Chat-Arbeitsbereich und ausgewähltem Projektordner.
 
 ## Projektmanager-Editor
 
@@ -108,7 +124,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.13.2_all.deb
+sudo apt install ./lunagpt_1.13.3_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -193,14 +209,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.13.2_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.13.3_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.13.2_all.deb
-dpkg-deb -c dist/lunagpt_1.13.2_all.deb
+dpkg-deb -I dist/lunagpt_1.13.3_all.deb
+dpkg-deb -c dist/lunagpt_1.13.3_all.deb
 ```
 
 ## Projektstruktur
