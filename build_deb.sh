@@ -1,5 +1,5 @@
 #!/bin/sh
-# LunaGPT release line 1.13.3; actual package version comes from lunagpt/version.py.
+# LunaGPT release line 1.13.4; actual package version comes from lunagpt/version.py.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="$ROOT/dist"
@@ -10,7 +10,7 @@ if [ -z "$VERSION" ]; then
   exit 1
 fi
 rm -rf "$STAGE"
-mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/lunagpt/lunagpt" \
+mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/share/doc/lunagpt" "$STAGE/usr/bin" "$STAGE/usr/share/lunagpt/lunagpt" \
   "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/256x256/apps" "$OUT"
 sed "s/^Version: .*/Version: $VERSION/" "$ROOT/debian/control" > "$STAGE/DEBIAN/control"
 find "$STAGE" -type d -exec chmod g-s {} +
@@ -20,6 +20,7 @@ cp "$ROOT/bin/lunagpt" "$STAGE/usr/bin/lunagpt"
 chmod 755 "$STAGE/usr/bin/lunagpt"
 cp "$ROOT/lunagpt/"*.py "$STAGE/usr/share/lunagpt/lunagpt/"
 cp "$ROOT/requirements.txt" "$STAGE/usr/share/lunagpt/requirements.txt"
+cp "$ROOT/BEFEHLSUEBERSICHT_LUNAGPT.txt" "$STAGE/usr/share/doc/lunagpt/BEFEHLSUEBERSICHT_LUNAGPT.txt"
 cp "$ROOT/share/applications/lunagpt.desktop" "$STAGE/usr/share/applications/"
 cp "$ROOT/share/icons/hicolor/256x256/apps/lunagpt.svg" "$STAGE/usr/share/icons/hicolor/256x256/apps/"
 dpkg-deb --build --root-owner-group "$STAGE" "$OUT/lunagpt_${VERSION}_all.deb"

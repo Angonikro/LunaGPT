@@ -1,5 +1,159 @@
 # Änderungsprotokoll
 
+### 1.13.4 
+# Neues KI-Werkzeug `delete_project_path`: Auf ausdrückliche Nutzeranweisung können Dateien und Ordner im ausgewählten Projektordner ohne zusätzliche Bestätigungsabfrage gelöscht werden.
+- Löschzugriff erfordert die aktivierte Projekt-Schreibfreigabe; Pfade werden auf den ausgewählten Projektordner begrenzt. Projektstamm, interne Sicherungen, symbolische Links und der aktuell laufende LunaGPT-Quellcode sind geschützt.
+# Direkte Projektordner-Löschung
+- Neues KI-Werkzeug `delete_project_path` zum direkten Löschen ausdrücklich angeforderter Dateien und Ordner im ausgewählten Projektordner.
+- Keine zusätzliche Bestätigungsabfrage nach einer klaren Nutzeranweisung.
+- Schutzprüfungen für den Projektstamm, interne Sicherungen, symbolische Links und den aktuell laufenden LunaGPT-Quellcode.
+- Die Projekt-Schreibfreigabe bleibt Voraussetzung.
+# Erste eigenständige Ollama-Integration
+- Separater Anbieter-Schalter für GPT/OpenAI und lokales Ollama in den Einstellungen.
+- GPT bleibt auf dem bisherigen OpenAI-Responses-API-Worker; Ollama verwendet einen eigenen `/api/chat`-Verarbeitungspfad.
+- Ollama-Serveradresse und Modell werden getrennt von OpenAI-Modell und API-Schlüssel gespeichert.
+- Installierte Ollama-Modelle können über `/api/tags` abgerufen werden.
+- Ollama-Kontextgröße ist separat auf 4.096, 8.192 oder 16.384 Tokens einstellbar; Standard ist 8.192.
+- Separater Ollama-Thinking-Schalter; die Einstellung wird nur an Ollama übergeben.
+- Ollama kann die vorhandenen LunaGPT-Agentwerkzeuge über native Tool-Calls aufrufen.
+- Bestehende Sprach- und OpenAI-Einstellungen bleiben im vorhandenen Konfigurationspfad.
+– NoThink-Schalter in den Einstellungen
+- Die Ollama-Einstellung ist jetzt als ausdrücklich gewünschtes Kontrollkästchen „NoThink aktivieren (Thinking deaktivieren)“ sichtbar.
+- Aktiviertes NoThink wird als `think: false` an Ollama übergeben; deaktiviertes NoThink erlaubt Thinking.
+- Die Einstellung wird dauerhaft in der LunaGPT-Konfiguration gespeichert.
+- Bilder und Pdf Dateien untersuchen für Ollama hinzugefügt 
+# Verlässliches Speichern ausdrücklicher Ollama-Merk-Aufträge (02.12.2026)
+- Ausdrückliche Anweisungen wie „Merk dir das“ werden von LunaGPT selbst verarbeitet und nicht mehr allein Gemma/Qwen überlassen.
+- Standardmäßig wird die Information im Gesprächsgedächtnis des aktuellen Chats gespeichert. Nur bei ausdrücklicher Nennung des globalen bzw. chatübergreifenden Gedächtnisses wird global gespeichert.
+- LunaGPT prüft nach dem Schreibvorgang, ob der Eintrag tatsächlich in der SQLite-Datenbank vorhanden ist.
+- Eine Erfolgsmeldung wird ausschließlich nach erfolgreicher Datenbankprüfung ausgegeben. Bei Speicherfehlern wird der Fehler gemeldet, statt eine Speicherung vorzutäuschen.
+- Währenddessen werden ungeprüfte Modell-Zwischenantworten nicht live angezeigt. Andere Ollama-Anfragen und der GPT-/OpenAI-Pfad bleiben unverändert.
+# Timeout-Erweiterung im Programmiermodus (02.12.2026)
+- Erhöht das Zeitlimit für Ollama-Antworten auf 15 Minuten (900 Sekunden).
+- Projektbefehle und Buildskripte im Programmiermodus erhalten ebenfalls bis zu 15 Minuten.
+# Ollama-Gedächtniswerkzeuge nur bei Bedarf (02.12.2026)
+- Im Allgemein-Modus sucht LunaGPT passende Global-Memory- und Chat-Memory-Einträge weiterhin vor dem Modellaufruf und übergibt sie als Kontext.
+- Bei normalen Nachrichten wie Begrüßungen und allgemeinen Wissensfragen werden keine Gedächtnis-Werkzeugdefinitionen und keine zusätzlichen Gedächtnisverwaltungsanweisungen an Ollama gesendet.
+- `search_memory` bleibt dem Programmiermodus vorbehalten, da die relevante Erinnerungssuche im Allgemein-Modus bereits LunaGPT übernimmt.
+- Speicherwerkzeuge werden im Allgemein-Modus nur bei ausdrücklichen Speicherwünschen oder erkennbar wichtigen Entscheidungen, Projektständen und offenen Punkten bereitgestellt. Global Memory und Chat Memory bleiben erhalten.
+- GPT-/OpenAI-Pfad, Datenbankschema, gespeicherte Erinnerungen und Projektwerkzeuge bleiben unverändert. Versionsnummer bleibt 1.13.4.
+# Live-Anzeige der Antwort im Allgemein-Modus (02.12.2026)
+- Normale Ollama-Antworttexte werden jetzt auch im Modus „Allgemein“ während der Generierung fortlaufend im Chat angezeigt, statt erst nach Abschluss.
+- Im Allgemein-Modus erscheinen weiterhin keine Analyse-Daten oder technischen Ollama-Kommunikationsprotokolle.
+- Im Programmiermodus bleiben die bisherigen laufenden Antworttexte und technischen Protokolle sichtbar.
+- Die eigentliche Modellverarbeitung, Werkzeugaufrufe und gespeicherten Protokolldaten bleiben unverändert.
+# Modusabhängige Anzeige von Analyse- und Ollama-Daten (02.12.2026)
+- Im Modus „Allgemein“ werden technische Ollama-Kommunikationsprotokolle und laufende Ollama-Zwischentexte nicht mehr im Chat angezeigt. Sichtbar bleibt die normale fertige LunaGPT-Antwort.
+- Im „Programmiermodus“ bleiben die bisherigen Ollama-Protokolle sowie die laufenden Ollama-/LunaGPT-Texte sichtbar.
+- Bereits gespeicherte Kommunikationsprotokolle werden im Allgemein-Modus ausgeblendet und im Programmiermodus weiterhin angezeigt.
+- Ein Wechsel des Modus baut die Chatdarstellung passend neu auf. Die eigentliche Modellverarbeitung, Werkzeugaufrufe und gespeicherten Protokolldaten bleiben unverändert.
+# Korrektur des Ollama-Projektstarts und der Datei-Erstellung (02.12.2026)
+- Korrigiert die Fortsetzung nach dem Anlegen eines neuen Projektordners: LunaGPT fordert die fehlenden Dateien jetzt direkt mit `write_project_file` und korrekten relativen Pfaden an.
+- Verhindert die bisherige Schleife mit `list_project_files`, das nur den ausgewählten Projektstamm und keinen beliebigen Unterordner auflisten kann.
+- Die automatische Registrierung bleibt an das tatsächliche Vorhandensein einer Projekt-/Build-Datei und mindestens einer Quelldatei gebunden.
+# Kompatibilität für JSON-Toolaufrufe lokaler Ollama-Modelle (02.12.2026)
+- Ergänzt die Erkennung von JSON-formatierten Werkzeugaufrufen, wenn ein Ollama-Modell sie im normalen Antworttext statt im nativen `tool_calls`-Feld zurückgibt.
+- Ausgeführt werden ausschließlich Werkzeuge, die LunaGPT für den aktuellen Auftrag freigegeben hat; Argumente werden gegen die jeweilige Werkzeugdefinition geprüft.
+- Native Ollama-Toolaufrufe bleiben unverändert unterstützt.
+- Der Programmier-Systemprompt ist modellneutral und nennt nicht mehr fest Gemma.
+# Zuverlässiger Ollama-Projektablauf und doppelte Schreibaufrufe (02.12.2026)
+- Identische erneute Schreibaufrufe für Projektdateien schreiben den Inhalt nicht nochmals und erzeugen keine zusätzlichen Sicherungen. Eine Sicherung wird nur bei einer tatsächlichen Inhaltsänderung angelegt.
+- Bei neu angelegten Projekten erkennt LunaGPT automatisch, sobald sowohl eine Build-/Projektdatei als auch Quellcode vorhanden sind, und ordnet den Projektordner dauerhaft dem aktuellen Chat zu. Damit hängt der Wechsel des Projektstamms nicht mehr davon ab, dass das Modell den separaten Registrierungsschritt zuverlässig aufruft.
+- Ein nachfolgender Registrierungsaufruf für denselben automatisch zugeordneten Ordner ist idempotent und erzeugt keinen Fehler.
+- Die Ollama-Systemanweisung verwendet echte Zeilenumbrüche und weist das Modell ausdrücklich an, erfolgreich gespeicherte Dateien nicht erneut zu schreiben, sondern mit dem nächsten offenen Schritt fortzufahren.
+- Bei einer leeren Modellantwort fordert LunaGPT zur Fortsetzung auf, ohne bereits erfolgreich gespeicherte Dateien erneut schreiben zu lassen.
+# Schutz für Ollama-C++-Projektabläufe (02.12.2026)
+- Doppelte Projektordner-Präfixe nach der Projektregistrierung werden vor dem Schreiben automatisch entfernt; LunaGPT meldet den korrigierten Zielpfad.
+- C++-/CMake-Dateien können direkt angelegt oder geändert werden. Die Projektanalyse ist vor der CMake-Konfiguration erforderlich.
+- CMake-Builds werden nur nach einer nachweislich erfolgreichen Konfiguration mit gültigem `CMakeCache.txt` zugelassen.
+- Der Programmstart aus einem CMake-Buildordner wird bis zum erfolgreichen Build blockiert. Dateiänderungen invalidieren Analyse-, Konfigurations- und Buildstatus.
+- übrige Ollama-, GPT- und UI-Funktionen bleiben unverändert.
+# Schlanke Ollama-Anfragen und bedarfsgerechter Arbeitskontext
+- Bei normalen Fragen erhält Ollama ausschließlich den Text der aktuellen Nutzereingabe; Systemprompt, Chatverlauf und Erinnerungen werden nicht mitgesendet.
+- Bei ausdrücklichen Erstellungs-, Programmier-, Datei-, Build-, Kompilier- und Ausführungsaufträgen wird der für die Arbeit erforderliche Chat-/Projektkontext einschließlich der verfügbaren Werkzeuge bereitgestellt.
+- Die Werkzeugerkennung bewertet nur die aktuelle Nutzernachricht, damit ein vorheriger Programmierauftrag nicht versehentlich Werkzeuge für eine spätere einfache Frage aktiviert.
+- Der GPT-/OpenAI-Verarbeitungspfad bleibt unverändert.
+# Ollama-Anfragebeschleunigung
+- Bei normalen Fragen werden die 28 umfangreichen Werkzeugdefinitionen nicht mehr an Ollama übertragen; bei erkannten Datei-, Projekt-, Programmier- und Arbeitsaufträgen bleiben alle Werkzeuge verfügbar.
+- Ollama erhält `keep_alive: 30m`, damit das ausgewählte Modell nach einer Anfrage länger geladen bleibt.
+- Streaming, NoThink und der GPT-/OpenAI-Pfad bleiben erhalten.
+# Ollama-Streaming und Antworttempo
+- Ollama-Antworten werden jetzt während der Generierung tokenweise im Chat angezeigt.
+- Der Ollama-Aufruf nutzt Streaming statt auf die vollständige Antwort zu warten.
+- Der Verbindungs-Timeout wurde auf 600 Sekunden erhöht, damit langsame Generierungen nicht nach kurzer Wartezeit abbrechen.
+- Die Standard-Kontextgröße für neue Installationen wurde auf 4.096 Tokens reduziert; 8.192 und 16.384 bleiben auswählbar.
+- Der GPT-/OpenAI-Verarbeitungspfad wurde nicht geändert.
+# Korrektur der Stimmenspeicherung
+- Asynchrone Erkennung der eSpeak-NG-/MBROLA-Stimmen überschreibt die gespeicherte Stimme beim Öffnen der Einstellungen nicht mehr mit der vorläufigen Standardauswahl.
+- Eine während der Erkennung ausdrücklich getroffene neue Stimmauswahl bleibt erhalten.
+- Keine Änderung an GPT-/Ollama-Verarbeitung oder Sprachwiedergabe.
+# Korrektur der Ollama-Modellspeicherung
+- Ausgewähltes Ollama-Modell wird korrekt über `QComboBox.currentText()` ausgelesen und beim Speichern der Einstellungen dauerhaft in `~/.config/lunagpt/config.json` abgelegt.
+- Beim erneuten Öffnen der Einstellungen wird das zuletzt gespeicherte Modell wieder ausgewählt.
+# Ollama: schlanke getrennte Anfrage-Modi
+- Allgemein-Modus sendet an Ollama ausschließlich den Text der aktuellen Nutzernachricht – ohne Systemprompt, Verlauf, Erinnerungen, Anhänge oder Werkzeuge.
+- Programmiermodus sendet nur einen kompakten Gemma-Systemkontext, den aktuellen Auftrag und eine auf die Aufgabe zugeschnittene Auswahl benötigter Werkzeuge.
+- Der vollständige globale LunaGPT-Systemprompt und der komplette Chatverlauf werden nicht mehr pauschal an Ollama übertragen.
+- Projektpfade und die tatsächlich aktivierten Lese-, Schreib- und Buildfreigaben werden knapp übermittelt; die vorhandenen Schutzprüfungen der Werkzeuge bleiben bestehen.
+- GPT-/OpenAI-Verarbeitung bleibt unverändert; Versionsnummer bleibt 1.13.4.
+# Ollama: robustere C++-/GUI-Projekt-Builds
+- `analyze_project` meldet jetzt die über `pkg-config` erkannten Versionen und Verfügbarkeit von GTK 4, GTK 3, Qt 6/5 und SDL2.
+- Der Ollama-Programmierkontext weist an, nur tatsächlich verfügbare GUI-Entwicklungsbibliotheken zu verwenden und fehlende GTK-Entwicklungspakete ausdrücklich zu melden.
+- Build-Werkzeugbeschreibung und Programmierhinweise verlangen getrennte Aufrufe für CMake-Konfiguration, Build und Programmstart; irreführende Beispiele mit verketteten Befehlen wurden entfernt.
+- Sicherheitsnetz für neue Projekte: Wenn genau ein direkter Projekt-Unterordner eine `CMakeLists.txt` enthält und der ausgewählte Stamm selbst kein CMake-Projekt ist, wird dieser Unterordner beim ersten CMake-Aufruf als Projektstamm übernommen und dem Chat zugeordnet.
+- Die vorhandenen Freigabe-, Pfad- und Shell-Operator-Schutzprüfungen bleiben bestehen. Versionsnummer bleibt 1.13.4.
+# Vollständige Ollama-Kommunikationsüberwachung
+- Jede Anfrage an `/api/chat` wird einschließlich Systemprompt, Nachrichtenverlauf und übermittelter Tool-Schemas protokolliert.
+- Jeder empfangene JSONL-Response-Chunk wird unverändert mitgespeichert; fehlerhafte Chunks und HTTP-/Verbindungsfehler werden ebenfalls dokumentiert.
+- Zusammengesetzte Assistant-Antworten, Tool-Aufrufe mit Argumenten und Tool-Ergebnisse werden als einzelne Protokolleinträge aufgezeichnet.
+- Protokolleinträge erscheinen während der Ollama-Ausführung direkt im Chat und werden als Chatnachrichten dauerhaft gespeichert; sie sind nach erneutem Öffnen des Chats weiterhin sichtbar.
+- Die Überwachung wird ausschließlich im Ollama-Pfad aktiviert. GPT-/OpenAI-Verarbeitung bleibt unverändert.
+# Wiederherstellung der Ollama-Leerantwort-Korrektur
+- Die bereits vorhandene Korrektur gegen leere Ollama-Antworten ist wieder enthalten.
+- Bei einer leeren Antwort ohne Tool-Aufruf fordert LunaGPT Ollama bis zu drei Mal zur konkreten Fortsetzung auf.
+- Bleibt die Antwort danach leer, wird ein aussagekräftiger Fehler ausgelöst statt des alten Platzhalters „(Ollama hat keine Textantwort geliefert.)“.
+- Nach einer gültigen Textantwort oder einem Tool-Aufruf wird der Zähler zurückgesetzt.
+- Die Fortsetzungsversuche werden im Ollama-Kommunikationsprotokoll mitgezählt.
+# Korrektur der neuen Projektordner-Erstellung
+- Neues Werkzeug `create_project_folder` erstellt einen direkten Projekt-Unterordner, ohne den aktuell ausgewählten Eltern-Projektstamm vorzeitig umzustellen.
+- Projektdateien werden vor der Registrierung mit dem Projektnamen im relativen Pfad geschrieben, z.B. `Ampel/CMakeLists.txt` und `Ampel/main.cpp`.
+- Erst `register_new_project_folder` stellt nach vorhandenen Projektdateien den Projektstamm auf den neuen Unterordner um.
+- Die Ollama-Anweisungen unterscheiden ausdrücklich zwischen Pfaden vor und nach der Registrierung und verhindern so doppelte Verschachtelungen wie `Ampel/Ampel`.
+- Der neue Ordner wird nur angelegt, wenn er noch nicht existiert; vorhandene Ordner werden nicht überschrieben.
+- Die Build-Schritte bleiben getrennte Einzelaufrufe.
+# Korrektur des Ollama-Projektablaufs
+- Die fehlerhafte Schreibsperre vor dem Erstellen von C++-/CMake-Dateien wurde entfernt. Sie hatte den Ablauf blockiert, weil Gemma vor dem Schreiben eine Projektanalyse aufrufen musste, obwohl die Analyse für den später registrierten Projektordner gedacht war.
+- Neue Projekte dürfen jetzt zuerst ihre Dateien im neu angelegten Unterordner erhalten und anschließend registriert werden.
+- `analyze_project` bleibt als technische Voraussetzung unmittelbar vor der CMake-Konfiguration bestehen; Build und Programmstart bleiben an erfolgreiche vorherige Schritte gebunden.
+- Die Pfadkorrektur gegen doppelte Projektordner-Präfixe bleibt erhalten.
+- Ein bereits vorhandener, leerer Projektordner aus einem abgebrochenen Erstellungsversuch kann sicher weiterverwendet werden. Nicht leere Ordner und Symlinks werden weiterhin nicht übernommen oder überschrieben.
+# Ollama-Buildablauf zuverlässig fortsetzen (02.12.2026)
+- Ein ausdrücklich angeforderter CMake-Build wird nicht mehr als abgeschlossen behandelt, nur weil das Modell eine Textantwort ohne Werkzeugaufruf zurückgibt.
+- LunaGPT prüft anhand tatsächlicher Werkzeugergebnisse, ob Projektanalyse, CMake-Konfiguration, Build und Programmstart erfolgt sind, und fordert den jeweils nächsten fehlenden Schritt gezielt an.
+- Fehlgeschlagene Konfigurationen und Builds werden anhand der echten Werkzeugausgaben zur Fehlerkorrektur zurückgegeben; ein Fehlschlag wird nicht als Erfolg gewertet.
+- Die Ollama-Anweisung zur automatischen Projektregistrierung wurde mit der technischen Build-Reihenfolge vereinheitlicht. Ein unnötiger manueller Registrierungsschritt wird nicht mehr erzwungen.
+- Die ZIP enthält nun eine einzige kanonische Quellstruktur. Die zuvor abweichende `src/`-Kopie wurde entfernt; der ZIP-Quellcode entspricht dem tatsächlich paketierten DEB-Quellcode.
+# C++-Quelldatei vor Build-Fortsetzung sicherstellen (02.12.2026)
+- Der automatische Build-Fortsetzer prüft jetzt zuerst, ob neben der CMakeLists.txt mindestens eine C++-Quelldatei im Projekt vorhanden ist.
+- Fehlt die Quelldatei, fordert LunaGPT gezielt `write_project_file` für `main.cpp` an und überspringt Analyse, CMake-Konfiguration und Build bis zum erfolgreichen Speichern.
+- Damit wird verhindert, dass der Agent nach dem Schreiben nur der CMakeLists.txt fälschlich direkt zur Projektanalyse oder Konfiguration springt.
+# Ollama-Projektstart ohne Werkzeugaufruf absichern (02.12.2026)
+- Ein ausdrücklich beauftragter Erstellungs-/Build-/Startauftrag wird nicht mehr als erledigt akzeptiert, wenn Gemma zunächst nur eine Textankündigung oder eine erneute Bestätigungsfrage ausgibt.
+- Fehlt noch eine CMakeLists.txt, fordert LunaGPT abhängig vom tatsächlichen Projektordner gezielt die Ordneranlage oder das Prüfen und Anlegen der fehlenden Projektdateien an.
+- Eine bereits ausdrücklich erteilte Nutzerfreigabe wird nicht durch eine erneute Bestätigungsfrage des Modells aufgehoben.
+- Spezifische Folgeschritte – insbesondere das Schreiben von `main.cpp` – werden nicht mehr durch eine allgemeinere Build-Aufforderung überschrieben.
+- Die bestehende Projektregistrierung, Analyse-, Konfigurations-, Build- und Startreihenfolge bleibt erhalten.
+# Gemeinsamer Gedächtniszugriff für Ollama (02.12.2026)
+- Ollama erhält in Allgemein- und Programmiermodus die zur aktuellen Anfrage passenden Einträge aus Global Memory und dem Chat Memory des geöffneten Chats.
+- Ollama kann bei Bedarf mit `search_memory` beide lokalen Gedächtnisse gezielt durchsuchen, ohne den vollständigen Chatverlauf oder den umfangreichen GPT-Systemprompt zu erhalten.
+- Die LunaGPT-Speicherwerkzeuge `save_knowledge` und `save_chat_memory` stehen Ollama ebenfalls zur Verfügung. Neue Einträge werden weiterhin ausschließlich in der vorhandenen LunaGPT-Datenbank gespeichert.
+- Im Allgemein-Modus sind ausschließlich Gedächtniswerkzeuge verfügbar; Datei-, Projekt- und Build-Werkzeuge bleiben dem Programmiermodus vorbehalten.
+- Die bestehenden Speicherregeln bleiben erhalten: Global Memory nur für ausdrücklich bestätigte dauerhafte Informationen; vorläufige Punkte ausschließlich im aktuellen Chat Memory. Die Einstellung zum automatischen globalen Speichern wird berücksichtigt.
+- GPT-/OpenAI-Verarbeitung und bestehende Gedächtnisverwaltung bleiben unverändert.
+# Timeout im Programmiermodus einstellbar (02.12.2026)
+- In den Einstellungen lässt sich das Zeitlimit für den Programmiermodus jetzt selbst festlegen: 5, 10, 15, 20, 25 oder 30 Minuten.
+- Die Auswahl wird dauerhaft in der LunaGPT-Konfiguration gespeichert; Standardwert bleibt 15 Minuten.
+- Das gewählte Zeitlimit wird für Ollama-Streaming-Anfragen sowie ausgeführte Projekt-, Build- und Release-Prüfbefehle verwendet.
 ## 1.13.3
 - Integrierte Hilfe vollständig um die vorhandenen Projektmanager-Funktionen erweitert: Dateibaum und Editor, Python-Prüfung und -Start, C/C++-Builds, CMake-Konfiguration und -Ziele, pkg-config-Bibliotheksauswahl, Programmargumente, Konsoleneingabe, Prozess-Stopp und interaktives GDB-Debugging.
 - Die Hilfe ist für Deutsch und Englisch ergänzt und beschreibt Voraussetzungen sowie die vorhandenen Ausführungsfreigaben.

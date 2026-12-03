@@ -1,6 +1,7 @@
-# LunaGPT 1.13.3
+# LunaGPT 1.13.4
 
-Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. LunaGPT bietet ChatGPT-Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge zum programmiern in Python und C++ .
+Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
+LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
 ![LunaGPT](lunagpt1.png)
 
@@ -13,6 +14,7 @@ Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi
 - Interne Projektsicherungen auflisten, lesen, vergleichen und nach Bestätigung wiederherstellen
 - Lokaler Projekt-Arbeitsmodus mit Analyse, gezielter Mehrdatei-Bearbeitung, Sicherungen und Syntaxprüfung
 - Anmeldung über „Mit ChatGPT anmelden“ im Browser
+- Anmeldung über Ollama möglich.
 - Lokale Chat-Historie und Datei-Anhänge
 - Auf ausdrückliche Bitte lokale Suche im vollständigen Verlauf des geöffneten Chats; normale Anfragen bleiben unverändert
 - Sprachein- und -ausgabe; die Mikrofonaufnahme und Spracherkennung laufen in einem Hintergrundthread
@@ -22,6 +24,8 @@ Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi
 - Automatische Sicherung vorhandener Dateien vor Änderungen
 - Online-Bildgenerierung über AI Horde
 - Python und c++ Programmierung möglich.
+- Gute Programmier Unterstützung für ChatGPT, unter Ollama bedingt getestet wegen zu schwacher Rechenleistung aber technisch auch möglich.
+- Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
 
 ## Menüleiste
 
@@ -58,9 +62,40 @@ Tastenkürzel: `Strg+N` neuer Chat, `Strg+F` globale Suche, `Strg+T` Design wech
 - Die Ergebnisse werden erst nach Abschluss über Qt-Signale an die Oberfläche übergeben; Widgets werden ausschließlich im GUI-Thread verändert.
 - **Projektänderungen vergleichen:** Der Projektmanager kann den aktuellen Editorinhalt mit der gespeicherten Datei vergleichen und zeigt einen Unified-Diff, bevor Änderungen gespeichert werden.
 
+
+## Ollama (lokaler KI-Anbieter)
+
+Ab Version 1.13.4 kann in **Einstellungen → KI-Anbieter** zwischen **GPT / OpenAI** und **Ollama (lokal)** gewählt werden. Beide Anbieter verwenden getrennte Verarbeitungspfade und getrennte Modell-/Verbindungswerte.
+
+Für Ollama muss der lokale Dienst laufen (Standardadresse `http://127.0.0.1:11434`). Die installierten Modelle lassen sich in den Einstellungen über **Installierte Ollama-Modelle laden** abrufen. Alternativ kann ein Modellname direkt eingetragen werden. Die Kontextgröße wird unabhängig von OpenAI eingestellt; Standardwert sind 8.192 Tokens. Der Thinking-Schalter betrifft ausschließlich Ollama.
+
+## Timeout im Programmiermodus
+
+Das Zeitlimit kann unter **Einstellungen → Timeout im Programmiermodus** angepasst werden. Verfügbar sind 5, 10, 15, 20, 25 und 30 Minuten. Die Auswahl wird dauerhaft gespeichert; standardmäßig sind 15 Minuten eingestellt. Das Limit gilt für Ollama-Antworten im Programmiermodus und die dazugehörigen ausgeführten Projekt- und Build-Befehle.
+
+## Ollama-Programmiermodus: C++-/GUI-Builds
+
+- Vor C++-GUI-Projekten ermittelt `analyze_project` die tatsächlich über `pkg-config` verfügbaren Entwicklungsbibliotheken (GTK 4, GTK 3, Qt 6/5 und SDL2) samt Version.
+- Der Programmiermodus soll nur ein nachweislich verfügbares GUI-Toolkit verwenden. Fehlen die angeforderten GTK-Entwicklungsdateien, muss LunaGPT dies melden, statt nicht vorhandene Header oder Compileroptionen zu erfinden.
+- CMake-Konfiguration, Build und Programmstart erfolgen als getrennte Werkzeugaufrufe. Zusammengesetzte Shell-Befehle mit Semikolon oder `&&` werden nicht verwendet.
+- Wenn ein neues Projekt eindeutig in genau einem direkten Unterordner mit `CMakeLists.txt` liegt und die KI beim ersten CMake-Aufruf die Registrierung vergessen hat, erkennt die Build-Ausführung diesen Unterordner als Projektstamm und speichert die Zuordnung für den Chat.
+- Ob das Programmieren funktioniert hängt vom Ollama Modell ab, leider kann ich auf meinen Raspberry PI500 das Programmieren begrenzt testen, aber die gemma Modelle waren am besten.
+
+### Ollama-CMake-Builds
+Bei ausdrücklich angeforderten CMake-Builds verfolgt LunaGPT die tatsächlichen Schritte Analyse, Konfiguration, Kompilierung und Programmstart. Eine reine Textantwort des Modells beendet den Auftrag nicht vorzeitig. Fehlerausgaben werden zur gezielten Korrektur an das Modell zurückgegeben.
+
+## Ollama: ausdrückliche Merk-Aufträge
+
+Wenn du Ollama verwendest, speichert LunaGPT ausdrückliche Anweisungen wie „Merk dir das“ selbstständig im Gesprächsgedächtnis des aktuell geöffneten Chats. Das funktioniert unabhängig davon, ob das ausgewählte lokale Modell native Werkzeugaufrufe unterstützt oder korrekt ausgibt. Nur wenn du ausdrücklich das globale bzw. chatübergreifende Gedächtnis nennst, wird global gespeichert. LunaGPT prüft den Datenbankeintrag nach dem Schreibvorgang und bestätigt die Speicherung nur dann, wenn der Eintrag tatsächlich vorhanden ist. Bei einem Fehler wird keine Erfolgsmeldung ausgegeben.
+
+
 ## Integrierte Entwicklungssteuerung im Projektmanager
 
 Der Projektmanager besitzt eine zusätzliche Build-/Start-/Debug-Leiste mit integrierter Programmausgabe. Python-Dateien können direkt gestartet und syntaktisch geprüft werden; C/C++-Einzeldateien werden mit Debug-Symbolen gebaut und gestartet. CMake-Projekte können konfiguriert und gebaut werden. Laufende Prozesse lassen sich stoppen; Programmeingaben können über das Eingabefeld an stdin gesendet werden. Die Leiste ist nur aktiv, wenn die separate Build-Ausführungsfreigabe für den ausgewählten Projektordner eingeschaltet ist. GDB kann interaktiv über Haltepunkte, Fortsetzen, Einzelschritt, Variablen-/Argumentanzeige, Aufrufstapel, Ausdrucksauswertung und überwachte Ausdrücke gesteuert werden. Die Konsole erkennt außerdem GCC-/Clang-Diagnosen und Python-Tracebacks; über „Zum Fehler springen“ wird die gemeldete Projektdatei geöffnet und die angegebene Zeile markiert.
+
+## Dateien und Ordner auf ausdrückliche Anweisung löschen
+
+Wenn die KI-Schreibfreigabe für den ausgewählten Projektordner aktiv ist, kann LunaGPT eine ausdrücklich vom Nutzer angeforderte Datei- oder Ordnerlöschung direkt ausführen. Eine zusätzliche Bestätigungsabfrage erfolgt nicht. Die Löschung bleibt auf den ausgewählten Projektordner beschränkt; der Projektstamm, interne Sicherungen, symbolische Links und der aktuell laufende LunaGPT-Quellcode sind geschützt.
 
 ## C++-Werkzeuge
 
@@ -123,7 +158,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.13.3_all.deb
+sudo apt install ./lunagpt_1.13.4_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -214,8 +249,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.13.3_all.deb
-dpkg-deb -c dist/lunagpt_1.13.3_all.deb
+dpkg-deb -I dist/lunagpt_1.13.4_all.deb
+dpkg-deb -c dist/lunagpt_1.13.4_all.deb
 ```
 
 ## Projektstruktur

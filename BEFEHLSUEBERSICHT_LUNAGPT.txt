@@ -1,0 +1,181 @@
+LUNAGPT – GEDÄCHTNISBEFEHLE
+Befehlsübersicht für Anwender und die LunaGPT-Community
+Version 1.13.4 – Stand: Dezember 2026
+
+WICHTIG
+LunaGPT unterscheidet zwei Speicherbereiche:
+
+1. GLOBALS GEDÄCHTNIS
+   Gilt chatübergreifend und steht auch in zukünftigen Chats zur Verfügung.
+
+2. CHAT-GEDÄCHTNIS
+   Gehört ausschließlich zum gerade geöffneten Chat. Es eignet sich auch für
+   vorläufige Ideen, offene Fragen und den aktuellen Projektstand.
+
+Wenn kein Speicherbereich genannt wird, speichert ein ausdrücklicher Merk-
+Befehl standardmäßig im Chat-Gedächtnis. Global wird nur gespeichert, wenn
+Luna eindeutig erkennt, dass die Information dauerhaft und chatübergreifend
+abgelegt werden soll.
+
+------------------------------------------------------------
+1. INFORMATIONEN SPEICHERN – ALLGEMEINE BEFEHLE
+------------------------------------------------------------
+Beispiele:
+  „Merk dir, dass unser Standardthema Graphit ist.“
+  „Merke dir bitte, dass wir Python 3.13 verwenden.“
+  „Merk dir das: Der aktuelle Projektstand ist wieder funktionsfähig.“
+  „Speichere, dass der Download-Ordner im Arbeitsbereich liegt.“
+  „Speichere das bitte.“
+  „Bitte merken: Wir testen diese Funktion zunächst weiter.“
+  „Bitte speichern: Der aktuelle Stand ist noch vorläufig.“
+  „Halte das fest: Die Entscheidung ist noch offen.“
+  „Notiere dir, dass wir diesen Punkt später prüfen.“
+  „Vergiss nicht, dass wir noch einen Test durchführen müssen.“
+  „Behalte das im Hinterkopf: Wir wollen die Oberfläche schlicht halten.“
+  „Das solltest du behalten: ZIP und DEB gehören zum Release.“
+  „Präge dir das ein: Erst prüfen, dann bauen.“
+  „Das ist wichtig für später: Der Fehler trat nur einmal auf.“
+  „Behalte diese Information: Der letzte bestätigte Stand ist die Basis.“
+  „Das musst du dir merken: Keine unaufgeforderten Versionssprünge.“
+  „Nimm das in deine Erinnerungen auf: Wir arbeiten in kleinen Schritten.“
+  „Das gehört zu meinem Wissen: Der Test ist noch nicht abgeschlossen.“
+  „Denk künftig daran: README und CHANGELOG sollen erhalten bleiben.“
+  „Das gilt ab jetzt: Änderungen nur gezielt durchführen.“
+
+Ohne ausdrückliche Angabe eines globalen Ziels landet die Information im
+aktuellen Chat-Gedächtnis.
+
+------------------------------------------------------------
+2. GLOBAL SPEICHERN – CHATÜBERGREIFEND
+------------------------------------------------------------
+Verwende eine eindeutige Formulierung wie:
+  „Merk dir global, dass …“
+  „Speichere das im globalen Gedächtnis: …“
+  „Das soll chatübergreifend erhalten bleiben: …“
+  „Das gilt für alle zukünftigen Chats: …“
+  „Nimm das in dein Langzeitgedächtnis auf: …“
+  „Das gehört in deine dauerhaften Erinnerungen: …“
+  „Behalte diese Information auch in anderen Gesprächen: …“
+  „Das sollst du dir dauerhaft merken: …“
+  „Speichere das für alle Chats: …“
+  „Global speichern: …“
+
+Auch Schreibweisen wie „globales Gedächtnis“, „globalengedächtnis“ und
+„chatübergreifend“ werden berücksichtigt. Bei einem Tippfehler im Wort
+„Gedächtnis“ kann Luna die Absicht ebenfalls erkennen.
+
+------------------------------------------------------------
+3. NUR IM AKTUELLEN CHAT SPEICHERN
+------------------------------------------------------------
+Beispiele:
+  „Für diesen Chat merken: …“
+  „Das brauchen wir später in diesem Gespräch.“
+  „Halte unseren aktuellen Stand fest.“
+  „Das gehört zu unserem aktuellen Projektstand.“
+  „Behalte das für unsere weitere Arbeit hier.“
+  „Das ist nur für diesen Chat wichtig.“
+
+Das Chat-Gedächtnis ist der richtige Ort für vorläufige Pläne, offene Fragen,
+Teststände und noch nicht bestätigte Entscheidungen.
+
+------------------------------------------------------------
+4. ERINNERUNGEN KOPIEREN ODER VERSCHIEBEN
+------------------------------------------------------------
+Diese Befehle übertragen einen Eintrag aus dem Chat-Gedächtnis in das globale
+Gedächtnis. Die betreffende Erinnerung sollte möglichst eindeutig benannt
+werden.
+
+KOPIEREN – der ursprüngliche Chat-Eintrag bleibt erhalten:
+  „Kopiere die Erinnerung über den Projektordner ins globale Gedächtnis.“
+  „Kopiere diesen Eintrag chatübergreifend.“
+
+VERSCHIEBEN – nach erfolgreicher globaler Speicherung wird der ursprüngliche
+Chat-Eintrag entfernt:
+  „Verschiebe die Erinnerung über den Projektordner ins globale Gedächtnis.“
+  „Übertrage den Projektstand aus dem Chat-Gedächtnis ins globale Gedächtnis.“
+  „Mach aus dieser Chat-Erinnerung eine dauerhafte Erinnerung.“
+
+„Kopieren“ bedeutet behalten. „Verschieben“ und „Übertragen“ bedeuten
+übernehmen und anschließend aus dem Chat-Gedächtnis entfernen. Luna darf den
+Quell-Eintrag erst nach erfolgreicher Speicherung im globalen Gedächtnis
+entfernen.
+
+------------------------------------------------------------
+5. ERINNERUNGEN KORRIGIEREN ODER AKTUALISIEREN
+------------------------------------------------------------
+Beispiele:
+  „Korrigiere deine Erinnerung über den Projektordner: …“
+  „Aktualisiere die Erinnerung zum Timeout auf folgenden Stand: …“
+  „Ändere den gespeicherten Eintrag über die Standardsprache.“
+  „Diese Information ist veraltet. Ersetze sie durch: …“
+  „Das stimmt nicht mehr. Richtig ist: …“
+  „Bearbeite die Erinnerung über den letzten Arbeitsstand.“
+
+Bitte den betroffenen Eintrag und den vollständigen neuen Inhalt nennen.
+Wenn mehrere Einträge passen, fragt Luna nach, welcher gemeint ist. Sie darf
+nicht einfach einen ähnlichen Eintrag überschreiben.
+
+------------------------------------------------------------
+6. ERINNERUNGEN LÖSCHEN
+------------------------------------------------------------
+Beispiele:
+  „Lösche die Erinnerung über den alten Projektstand.“
+  „Entferne den Eintrag zur veralteten Einstellung.“
+  „Diese Information kannst du vergessen: [eindeutige Beschreibung].“
+  „Das brauche ich nicht mehr: [eindeutige Beschreibung].“
+  „Vergiss die alte Erinnerung über den Testlauf.“
+
+Luna löscht ohne unnötige zweite Bestätigung, wenn der Auftrag ausdrücklich
+ist und genau ein Eintrag eindeutig zugeordnet werden kann. Sind mehrere
+Einträge möglich oder ist das Ziel unklar, fragt Luna zuerst nach. Eine
+mehrdeutige Formulierung darf niemals zum Löschen irgendeines Eintrags führen.
+
+------------------------------------------------------------
+7. AUTOMATISCHES MERKEN
+------------------------------------------------------------
+Wenn das automatische Speichern aktiviert ist, kann Luna wichtige Inhalte
+selbstständig einordnen:
+
+  GLOBAL:
+    - ausdrücklich bestätigte, dauerhafte Entscheidungen
+    - nachweislich funktionierende Lösungen
+    - stabile, längerfristige Arbeitspräferenzen
+    - bestätigte Grundlagen und dauerhaft gültige Projektentscheidungen
+
+  NUR IM AKTUELLEN CHAT:
+    - vorläufige Ideen und Vorschläge
+    - offene Fragen und nicht getroffene Entscheidungen
+    - laufende Tests und Zwischenstände
+    - Pläne, die noch nicht freigegeben oder bestätigt wurden
+
+Bei Unsicherheit bleibt eine Information im aktuellen Chat. Vorläufiges wird
+nicht eigenmächtig zum globalen Wissen erklärt.
+
+------------------------------------------------------------
+8. ERINNERUNGEN SUCHEN UND ABFRAGEN
+------------------------------------------------------------
+Beispiele:
+  „Was weißt du noch über den letzten Projektstand?“
+  „Suche im Gedächtnis nach der Timeout-Einstellung.“
+  „Was ist global über LunaSurfer gespeichert?“
+  „Was hatten wir in diesem Chat zum Fehler festgehalten?“
+  „Vergleiche den aktuellen Stand mit unserer letzten bestätigten Basis.“
+
+Luna kann passende Einträge aus dem globalen Gedächtnis und – im geöffneten
+Chat – aus dem jeweiligen Chat-Gedächtnis heranziehen.
+
+------------------------------------------------------------
+9. WICHTIGE HINWEISE
+------------------------------------------------------------
+- Globales Gedächtnis gilt chatübergreifend; Chat-Gedächtnis nicht.
+- Ohne klare globale Angabe ist das aktuelle Chat-Gedächtnis der Standard.
+- Kopieren lässt die Quelle bestehen; Verschieben entfernt sie erst nach
+  erfolgreicher Übernahme.
+- Korrekturen benötigen den neuen vollständigen Inhalt.
+- Bei mehreren möglichen Treffern fragt Luna nach.
+- Ähnliche Themen sind nicht automatisch derselbe Eintrag.
+- Zugangsdaten, Passwörter und API-Schlüssel gehören nicht ins Gedächtnis.
+- Die natürliche Formulierung ist flexibel. Die Beispiele sind Vorschläge,
+  keine zwingend auswendig zu lernenden Kommandos.
+
+LunaGPT – eine Community wächst gemeinsam.
