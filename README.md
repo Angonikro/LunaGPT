@@ -1,4 +1,4 @@
-# LunaGPT 1.13.4
+# LunaGPT 1.13.5
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
@@ -24,6 +24,7 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 - Automatische Sicherung vorhandener Dateien vor Änderungen
 - Online-Bildgenerierung über AI Horde
 - Python und c++ Programmierung möglich.
+- Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
 - Gute Programmier Unterstützung für ChatGPT, unter Ollama bedingt getestet wegen zu schwacher Rechenleistung aber technisch auch möglich.
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
 
@@ -128,7 +129,7 @@ Die Schritt-für-Schritt-Hilfe ist direkt über die Hilfe-Schaltfläche beziehun
 
 LunaGPT unterstützt Deutsch und Englisch. Öffne **Einstellungen**, wähle unter **Sprache der Benutzeroberfläche** Deutsch oder English und speichere die Auswahl. Das Fenster wird anschließend in der gewählten Sprache neu aufgebaut. Chat, aktuelle Eingabe und angehängte Dateien bleiben beim Sprachwechsel erhalten. Die Spracheinstellung wird lokal gespeichert und beim nächsten Start wiederverwendet.
 
-## Punktuelle Dateiänderungen (1.11.7)
+## Punktuelle Dateiänderungen
 
 Für kleine Änderungen an vorhandenen Projektdateien verwendet LunaGPT bevorzugt `patch_project_file`. Dabei wird ein exakt angegebener Textabschnitt ersetzt, statt eine große Datei vollständig neu zu schreiben. 
 Der Patch wird nur angewendet, wenn der alte Abschnitt genau so oft vorkommt wie erwartet (standardmäßig genau einmal). Bei fehlenden oder mehrdeutigen Treffern bleibt die Originaldatei unverändert.
@@ -152,13 +153,79 @@ Die Projekt-Buildwerkzeuge unterstützen freigegebene Skripte `build_deb.sh`, `b
 sodass relative Pfade wie `release/` korrekt auf den Unterordner zeigen. Absolute Pfade, Pfadaufstiege (`..`) und Symlinks außerhalb des Projektordners werden weiterhin abgewiesen.
 
 
+
+## Vollständige natürliche Sprachaufträge und Werkzeugfunktionen
+
+LunaGPT versteht keine starre Liste einzelner Schlüsselwörter. Die folgenden
+Beispiele zeigen typische, tatsächlich implementierte Aufträge. Eine klare
+Beschreibung mit Dateipfad, Ziel und gewünschter Prüfung ist zuverlässiger als
+ein einzelnes Stichwort.
+
+### Anhänge und Chat-Arbeitsbereich
+- Aktuelle Anhänge mit Namen und Dateitypen auflisten.
+- Unterstützte Textanhänge, ZIP-Inhalte und Debian-Paketinformationen lesen.
+- Angehangene ZIP-/DEB-Dateien in den Chat-Arbeitsbereich kopieren bzw. zur
+  Quellprüfung extrahieren; ein DEB wird dabei nicht installiert oder gestartet.
+- Im aktuellen Chat erstellte Dateien auflisten.
+- Dateien im Chat-Arbeitsbereich erstellen oder aktualisieren und daraus ZIPs
+  erzeugen.
+
+### Ausgewählte lokale Projekte
+- Projektdateien auflisten, Textdateien lesen und Projektstruktur analysieren.
+- Python-Einstiegspunkte und C/C++-Einstiege erkennen sowie Python-Syntax
+  statisch prüfen.
+- Verfügbare GTK-, Qt- und SDL2-Entwicklungsbibliotheken über pkg-config
+  ermitteln.
+- Neue Projektordner erstellen und einem Chat zuordnen.
+- Dateien neu erstellen, vollständig reparieren oder punktuell per exaktem
+  Textaustausch ändern.
+- Dateien und Ordner auf ausdrücklichen Auftrag löschen; geschützte Pfade,
+  Projektstamm und interne Sicherungen bleiben geschützt.
+- Eine ZIP direkt aus dem ausgewählten lokalen Projektordner erstellen.
+- Für Shell-Skripte im Chat-Arbeitsbereich bzw. freigegebene Buildskripte im
+  ausgewählten Projektordner das Ausführungsrecht setzen.
+
+### Sicherungen und Vergleiche
+- Interne Projektsicherungen auflisten und lesen.
+- Sicherung und aktuelle Originaldatei vergleichen.
+- Sicherung auf ausdrücklichen Auftrag wiederherstellen; vorab wird der aktuelle
+  Stand ebenfalls gesichert.
+- Editoränderungen mit dem gespeicherten Dateistand vergleichen.
+
+### Programmierung, Build und Release
+- Python-Syntaxprüfung und Start vorhandener Python-Dateien.
+- C/C++-Builds mit g++/c++, CMake-Konfiguration, Build und Programmstart.
+- Konsoleneingaben für unterstützte Testläufe übergeben.
+- C++-Bibliotheken über pkg-config einbinden.
+- Interaktives GDB-Debugging mit Haltepunkten, Einzelschritten, Variablen,
+  Aufrufstapel, Ausdrucksüberwachung, Speicher- und Registeransicht.
+- Freigegebene Buildskripte `build_deb.sh`, `build_release.sh` und `release.sh`
+  auch in Projekt-Unterordnern ausführen.
+- Debian-Pakete und ZIP-Archive prüfen.
+- Saubere GitHub-Repository-ZIP und separates neu gebautes DEB vorbereiten.
+  LunaGPT lädt dabei nichts zu GitHub hoch.
+
+### Chat- und Gedächtnissuche
+- Auf ausdrücklichen Auftrag den vollständigen Verlauf des aktuellen Chats
+  lokal nach Begriffen durchsuchen.
+- Passende Einträge aus globalem und aktuellem Chat-Gedächtnis suchen.
+
+**Berechtigungen:** Der Chat-Arbeitsbereich und ein ausgewählter lokaler
+Projektordner sind getrennte Bereiche. Für lokale Projekte gelten die
+Lesefreigabe, Schreibfreigabe und – für Build-/Startaufträge – die separate
+Build-Ausführungsfreigabe. Die Build-Freigabe ist standardmäßig ausgeschaltet
+und wird beim Wechsel des Projektordners zurückgesetzt. Ausführbarer Code
+sollte nur aus vertrauenswürdigen Projekten gestartet werden. Befehle laufen
+ohne `sudo`, ohne Shell-Verkettung und mit Zeitlimit; dies ist keine vollständige
+Betriebssystem-Sandbox.
+
 ## Installation mit Debian-Paket (empfohlen)
 
 Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian-Umgebung.
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.13.4_all.deb
+sudo apt install ./lunagpt_1.13.5_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -243,14 +310,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.13.3_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.13.5_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.13.4_all.deb
-dpkg-deb -c dist/lunagpt_1.13.4_all.deb
+dpkg-deb -I dist/lunagpt_1.13.5_all.deb
+dpkg-deb -c dist/lunagpt_1.13.5_all.deb
 ```
 
 ## Projektstruktur

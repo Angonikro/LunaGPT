@@ -1,6 +1,6 @@
 LUNAGPT – GEDÄCHTNISBEFEHLE
 Befehlsübersicht für Anwender und die LunaGPT-Community
-Version 1.13.4 – Stand: Dezember 2026
+Version 1.13.5 – Stand: Dezember 2026
 
 WICHTIG
 LunaGPT unterscheidet zwei Speicherbereiche:
@@ -179,3 +179,242 @@ Chat – aus dem jeweiligen Chat-Gedächtnis heranziehen.
   keine zwingend auswendig zu lernenden Kommandos.
 
 LunaGPT – eine Community wächst gemeinsam.
+
+------------------------------------------------------------
+10. BILDMODUS BEENDEN – NUR MIT TEXT WEITERMACHEN
+------------------------------------------------------------
+Nach einer Bildanalyse kann der Bildmodus jederzeit beendet werden. Der
+Chat bleibt bestehen. In diesem Chat werden danach keine früheren Bilddaten,
+Bildbeschreibungen, Bildanhänge oder alten Gesprächsnachrichten mehr in
+Anfragen an Ollama übernommen. Gesendet wird ausschließlich der Text der
+jeweils neu geschriebenen Nachricht. Anhänge, die beim Beenden noch im
+Eingabefeld liegen, werden verworfen.
+
+Weitere deutsche Formulierungen (alle werden als Bildmodus-Ende erkannt):
+  „Bildkontext beenden.“ / „Beende den Bildkontext.“
+  „Bildbezug beenden.“ / „Beende den Bildbezug.“
+  „Bildmodus beenden.“ / „Beende den Bildmodus.“
+  „Bildmodus ausschalten.“ / „Bild ausschalten.“
+  „Ohne Bild weiter.“
+  „Nur Text senden.“ / „Nur Text verwenden.“
+  „Fertig mit dem Bild.“ / „Mit dem Bild fertig.“
+  „Das Bild brauchen wir nicht mehr.“ / „Wir brauchen das Bild nicht mehr.“
+  „Bild nicht mehr berücksichtigen.“
+  „Ignoriere das Bild ab jetzt.“
+  „Neues Thema.“ / „Mal was anderes.“
+  „Reden wir über etwas anderes.“ / „Wir reden jetzt über etwas anderes.“
+  „Wechseln wir das Thema.“ / „Thema wechseln.“ / „Anderes Thema.“
+
+Additional English phrases (all of these end image mode):
+  "End image context." / "End the image context." / "Stop image context."
+  "End image mode." / "Exit image mode." / "Disable image mode."
+  "Stop using the image."
+  "Continue without the image." / "Text only."
+  "Done with the image." / "Finished with the image."
+  "We do not need the image anymore." / "We don't need the image anymore."
+  "Ignore the image from now on."
+  "New topic." / "Something else."
+  "Let us talk about something else." / "Let's talk about something else."
+  "Change the subject." / "Switch topics." / "Different topic."
+
+Ein neu angehängtes Bild startet wieder eine neue Bildanalyse. Die Befehle
+sind natürliche Sprachformulierungen; Groß- und Kleinschreibung ist egal.
+
+
+------------------------------------------------------------
+11. ANHÄNGE UND DATEIEN IM CHAT-ARBEITSBEREICH
+------------------------------------------------------------
+Beispiele für natürliche Aufträge:
+  „Zeige meine angehängten Dateien.“
+  „Welche Namen und Dateitypen haben die Anhänge?“
+  „Lies die angehängte Textdatei.“
+  „Lies die Datei config.json aus dem ZIP-Archiv.“
+  „Zeige die Informationen zum angehängten Debian-Paket.“
+  „Kopiere das angehängte ZIP unverändert in meinen Arbeitsbereich.“
+  „Entpacke das angehängte ZIP in einen Unterordner im Arbeitsbereich.“
+  „Extrahiere den Inhalt des angehängten DEB zur Prüfung.“
+  „Welche Dateien hast du in diesem Chat erstellt?“
+  „Erstelle die Datei Projekt/README.md im Arbeitsbereich.“
+  „Erstelle eine ZIP aus dem Projekt im Arbeitsbereich.“
+  „Mache das Shell-Skript startbar.“
+  „Setze das Ausführungsrecht für install.sh im Arbeitsbereich.“
+
+Hinweise:
+- Anhänge können aufgelistet und – soweit unterstützt – inhaltlich gelesen werden.
+- ZIP-Dateien können gezielt über einen internen Dateinamen untersucht werden.
+- Das Kopieren übernimmt den Originalanhang unverändert.
+- ZIP- und DEB-Extraktion dient der Quell-/Inhaltsprüfung; ein DEB wird dabei
+  nicht installiert oder ausgeführt.
+- Der Chat-Arbeitsbereich ist vom ausgewählten lokalen Projektordner getrennt.
+
+------------------------------------------------------------
+12. PROJEKTORDNER UND PROJEKTDATEIEN
+------------------------------------------------------------
+Voraussetzung: Einen Projektordner auswählen. Für das Lesen muss die
+Projekt-Lesefreigabe, für Änderungen zusätzlich die Schreibfreigabe aktiv sein.
+
+Beispiele:
+  „Zeige alle Dateien im ausgewählten Projekt.“
+  „Lies src/main.py.“
+  „Analysiere die Struktur dieses Projekts.“
+  „Erstelle ein neues Projekt namens Lotto.“
+  „Registriere den neuen Projektordner für diesen Chat.“
+  „Erstelle Lotto/main.py.“
+  „Bearbeite die Datei src/main.py.“
+  „Repariere die Datei src/main.py vollständig.“
+  „Ändere in src/main.py nur diesen Abschnitt: …“
+  „Lösche die Datei test.py.“
+  „Lösche den Ordner build.“
+
+Verfügbare Projektfunktionen:
+- Projektdateien und Ordner auflisten.
+- Textdateien lesen.
+- Projektstruktur, Dateitypen und Einstiegspunkte analysieren.
+- Python-Dateien statisch auf Syntaxfehler prüfen (ohne Ausführung).
+- Neue Projektordner erstellen und einem Chat zuordnen.
+- Dateien neu erstellen oder vollständig ersetzen.
+- Bestehende Dateien gezielt per exaktem Textaustausch ändern.
+- Vorhandene Dateien reparieren; vorher wird der Originalstand gesichert.
+- Dateien oder Ordner auf ausdrücklichen Auftrag löschen.
+- Eine ZIP direkt aus dem ausgewählten Projektordner erstellen.
+- Für vorhandene .sh-Dateien im Chat-Arbeitsbereich bzw. freigegebene Buildskripte
+  im ausgewählten Projektordner das Ausführungsrecht setzen.
+
+Sicherheitsgrenzen:
+- Projektpfade sind relativ zum ausgewählten Projektstamm.
+- Der Projektstamm, interne Sicherungen, symbolische Links und der aktuell
+  laufende LunaGPT-Quellcode sind vor Löschoperationen geschützt.
+- Änderungen außerhalb des ausgewählten Projektordners werden abgewiesen.
+- Bei Dateiänderungen werden unterstützte Originalstände unter
+  .lunagpt-backups gesichert.
+
+------------------------------------------------------------
+13. PROJEKTSICHERUNGEN UND VERGLEICHE
+------------------------------------------------------------
+Beispiele:
+  „Zeige alle Projektsicherungen.“
+  „Lies die Sicherung der Datei src/main.py.“
+  „Vergleiche die Sicherung mit der aktuellen Datei.“
+  „Stelle die Sicherung der Datei src/main.py wieder her.“
+  „Vergleiche meine Editoränderungen mit der gespeicherten Datei.“
+
+LunaGPT kann:
+- Sicherungen im geschützten Ordner .lunagpt-backups auflisten.
+- Den Inhalt einer ausgewählten Sicherung lesen.
+- Sicherung und aktuelle Originaldatei vergleichen.
+- Eine Sicherung auf ausdrücklichen Wiederherstellungsauftrag zurückspielen.
+- Vor der Wiederherstellung den aktuellen Stand sichern und verifizieren.
+- Im Projektmanager Editoränderungen als Unterschied zur gespeicherten Datei
+  anzeigen.
+
+Eine Wiederherstellung wird nicht allein durch eine allgemeine Frage ausgelöst.
+Der Nutzer muss sie ausdrücklich verlangen.
+
+------------------------------------------------------------
+14. PYTHON-, C++-, CMAKE- UND BUILD-AUFTRÄGE
+------------------------------------------------------------
+Beispiele für natürliche Aufträge:
+  „Erstelle ein neues Python-Projekt namens Lotto mit main.py.“
+  „Prüfe alle Python-Dateien auf Syntaxfehler.“
+  „Starte das Python-Programm main.py.“
+  „Erstelle ein C++-Projekt mit CMakeLists.txt und main.cpp.“
+  „Analysiere die verfügbaren GTK-, Qt- und SDL2-Bibliotheken.“
+  „Konfiguriere und baue das CMake-Projekt.“
+  „Baue das C++-Programm mit g++ und starte es.“
+  „Starte das Programm mit diesen Konsoleneingaben: …“
+  „Führe build_deb.sh im Projektordner aus.“
+  „Prüfe das erzeugte DEB und die ZIP-Datei.“
+  „Bereite eine saubere GitHub-ZIP und ein separates DEB vor.“
+
+Unterstützte Funktionen:
+- Python-Syntaxprüfung ohne Ausführung.
+- Python-Dateien starten; Programmargumente und begrenzte Konsoleneingaben
+  können übergeben werden, soweit der jeweilige Ausführungsweg dies unterstützt.
+- C- und C++-Programme mit g++/c++ bauen und starten.
+- CMake-Projekte konfigurieren, bauen und starten; CMake-Ziele auswählen.
+- C++-Bibliotheken über pkg-config erkennen und beim Build einbinden.
+- GDB-Debugging mit Haltepunkten, Fortsetzen, Einzelschritt, lokalen Variablen,
+  Aufrufstapel, Ausdrucksprüfung, Überwachung, Speicher- und Registeransicht.
+- Build-Ausgaben und Fehlerdiagnosen in der Projektkonsole anzeigen.
+- dpkg-deb-, ZIP- und UnZIP-Prüfungen ausführen.
+- Freigegebene Skripte build_deb.sh, build_release.sh und release.sh ausführen,
+  auch in Unterordnern des ausgewählten Projekts.
+- GitHub-Release-Dateien vorbereiten: saubere Repository-ZIP und separates,
+  neu gebautes DEB im release/-Ordner. LunaGPT lädt nichts zu GitHub hoch.
+
+Freigaben:
+- Im ausgewählten Projektordner sind Lese- und Schreibfreigabe sowie die
+  separate Build-Ausführungsfreigabe erforderlich, soweit der Auftrag Dateien
+  ändert oder Build-/Startbefehle ausführt.
+- Die Build-Freigabe ist standardmäßig ausgeschaltet und wird beim Wechsel
+  des Projektordners zurückgesetzt.
+- Im Chat-Arbeitsbereich gelten eigene begrenzte Build-/Startmöglichkeiten.
+- Befehle laufen ohne sudo, ohne Shell-Verkettung und mit Zeitlimit.
+- Programme und Buildskripte sind ausführbarer Code. Nur vertrauenswürdige
+  Projekte starten; die Freigabe ist keine vollständige Betriebssystem-Sandbox.
+
+------------------------------------------------------------
+15. CHATVERLAUF UND GEDÄCHTNIS ABFRAGEN
+------------------------------------------------------------
+Beispiele:
+  „Durchsuche diesen Chat nach der letzten Fehlermeldung.“
+  „Suche in diesem Gespräch nach dem Begriff Bildmodus.“
+  „Was hatten wir in diesem Chat zum Projektstand festgehalten?“
+  „Suche im Gedächtnis nach der Timeout-Einstellung.“
+  „Was ist global über LunaSurfer gespeichert?“
+
+Hinweise:
+- Die Chatverlaufsuche durchsucht auf ausdrücklichen Auftrag den vollständigen
+  Verlauf des aktuell geöffneten Chats lokal.
+- Die Gedächtnissuche berücksichtigt passende globale und – sofern ein Chat
+  geöffnet ist – chatbezogene Einträge.
+- Eine Suche ist keine automatische Änderung oder Löschung eines Eintrags.
+
+------------------------------------------------------------
+16. ENGLISH COMMAND EXAMPLES
+------------------------------------------------------------
+Memory:
+  "Remember that …"
+  "Save this in global memory: …"
+  "Remember this for the current chat: …"
+  "Copy this memory to global memory."
+  "Move this memory to global memory."
+  "Update the memory about …"
+  "Delete the memory about …"
+  "Search memory for …"
+  "What do you remember about the last project state?"
+
+Attachments and workspace:
+  "List my attachments."
+  "Read the attached file …"
+  "Copy the attached ZIP to the workspace."
+  "Extract the attached archive into the workspace."
+  "List the files created in this chat."
+  "Create a ZIP from the workspace project."
+
+Project files:
+  "List the project files."
+  "Read src/main.py."
+  "Analyze the project structure."
+  "Create a new project named Lotto."
+  "Create or edit …"
+  "Repair the file …"
+  "Patch only this section …"
+  "Delete the file …"
+  "Delete the folder …"
+  "Show project backups."
+  "Compare the backup with the current file."
+  "Restore the backup for …"
+
+Programming and builds:
+  "Check Python syntax without running the program."
+  "Build and run the Python program."
+  "Configure and build the CMake project."
+  "Build the C++ program with g++."
+  "Start the program and send these console inputs: …"
+  "Run build_deb.sh in the selected project."
+  "Prepare a clean GitHub ZIP and a separate Debian package."
+
+Die englischen Beispiele sind natürliche Formulierungen. Sie sind keine
+garantierte Liste starrer Schlüsselwörter. Erforderliche Freigaben,
+Pfadgrenzen und Sicherheitsprüfungen gelten unabhängig von der Sprache.

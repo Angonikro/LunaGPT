@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+### 1.13.5
+# Stabilisierung der Ollama-Projektsteuerung für Python-Projekte - Bildmodus
+- Korrigiert doppelte Projektordner-Präfixe bereits vor der automatischen Projektregistrierung. Ein Pfad wie `Ampel/Ampel/main.py` wird im laufenden neuen Projektauftrag auf `Ampel/main.py` normalisiert.
+- Wiederholte `create_project_folder`-Aufrufe für exakt denselben, im aktuellen Werkzeuglauf angelegten Projektordner sind idempotent. Der vorhandene Ordner wird weiterverwendet, nicht erneut angelegt.
+- Ein bereits automatisch registrierter Projektordner wird bei einem wiederholten Erstellungsaufruf erkannt; LunaGPT erzeugt keinen verschachtelten zweiten Ordner.
+- Unbekannte oder bereits vorhandene nicht-leere Ordner werden weiterhin nicht ungefragt übernommen oder überschrieben.
+- Die Ollama-Programmierhinweise für Python-Projekte wurden präzisiert. Für GTK4/PyGObject werden GTK4-APIs statt veralteter GTK3-Aufrufe vorgegeben.
+- Nach dem Schreiben eines Python-Projekts soll `check_project_python` zur Syntaxprüfung verwendet werden; ein Programmstart erfolgt nur bei ausdrücklichem Nutzerauftrag.
+- C++-/CMake-Projekte und der GPT-/OpenAI-Verarbeitungspfad bleiben von diesen Python-spezifischen Anpassungen unberührt.
+- Neuer Bildmodus für hochgeladene Bilder unter Ollama, Bildmodus beenden mit z.B. Neues Thema siehe Anleitung.
+- Anleitung aktualisiert
+- Neuen Anbieter für Bildgenerierung hinzugefügt.
+
 ### 1.13.4 
 # Neues KI-Werkzeug `delete_project_path`: Auf ausdrückliche Nutzeranweisung können Dateien und Ordner im ausgewählten Projektordner ohne zusätzliche Bestätigungsabfrage gelöscht werden.
 - Löschzugriff erfordert die aktivierte Projekt-Schreibfreigabe; Pfade werden auf den ausgewählten Projektordner begrenzt. Projektstamm, interne Sicherungen, symbolische Links und der aktuell laufende LunaGPT-Quellcode sind geschützt.
