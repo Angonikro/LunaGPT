@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+### 1.13.6
+# Chat Fenster angepasst - Tokens erhöht
+- Das Chatfenster baut sich jetz sauberer auf.
+- Die auswahl der Tokens wurde in den Einstellungen erhöht.
+
 ### 1.13.5
 # Stabilisierung der Ollama-Projektsteuerung für Python-Projekte - Bildmodus
 - Korrigiert doppelte Projektordner-Präfixe bereits vor der automatischen Projektregistrierung. Ein Pfad wie `Ampel/Ampel/main.py` wird im laufenden neuen Projektauftrag auf `Ampel/main.py` normalisiert.

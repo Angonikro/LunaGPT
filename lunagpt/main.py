@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
     QFormLayout, QDialogButtonBox, QPlainTextEdit, QScrollArea, QFrame, QProgressBar, QMenu, QSlider, QFileSystemModel, QTreeView, QStackedWidget, QTreeWidget, QTreeWidgetItem, QTabWidget)
 
 UI_TRANSLATIONS = {
+    'Die maximale Kontextgröße hängt vom Modell und dem verfügbaren RAM/VRAM ab.': 'The maximum context size depends on the model and available RAM/VRAM.',
+    'Große Kontextfenster benötigen deutlich mehr RAM/VRAM. Das Modell kann ein eigenes Maximum haben.': 'Large context windows require significantly more RAM/VRAM. The model may have its own maximum.',
     'Bauen': 'Build', 'Starten': 'Run', 'Debuggen (GDB)': 'Debug (GDB)', 'Stoppen': 'Stop',
     'Konsole / Programmausgabe': 'Console / Program output', 'Eingabe senden': 'Send input',
     'Befehlseingabe für laufendes Programm': 'Input for running program',
@@ -3576,7 +3578,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
     for request_number in range(1, 41):
         payload = {"model": model, "messages": conversation, "stream": True,
                    "keep_alive": "30m",
-                   "options": {"num_ctx": max(2048, min(16384, int(config.get("ollama_num_ctx", 4096))))},
+                   "options": {"num_ctx": max(2048, min(262144, int(config.get("ollama_num_ctx", 4096))))},
                    "think": bool(config.get("ollama_think", False))}
         if use_tools:
             payload["tools"] = ollama_tools
@@ -4122,14 +4124,19 @@ class SettingsDialog(QDialog):
         ollama_model_row.addWidget(self.ollama_model, 1); ollama_model_row.addWidget(self.ollama_refresh)
         self._ollama_refresh_worker = None
         self.ollama_context = QComboBox()
-        for value in (4096, 8192, 16384): self.ollama_context.addItem(f"{value:,}".replace(",", ".") + " Tokens", value)
+        for value in (4096, 8192, 16384, 32768, 65536, 131072, 262144):
+            self.ollama_context.addItem(f"{value:,}".replace(",", ".") + " Tokens", value)
         ctx_idx = self.ollama_context.findData(int(config.get("ollama_num_ctx", 4096)))
         self.ollama_context.setCurrentIndex(ctx_idx if ctx_idx >= 0 else 0)
+        self.ollama_context.setToolTip(tr("Die maximale Kontextgröße hängt vom Modell und dem verfügbaren RAM/VRAM ab."))
+        self.ollama_context_note = QLabel(tr("Große Kontextfenster benötigen deutlich mehr RAM/VRAM. Das Modell kann ein eigenes Maximum haben."))
+        self.ollama_context_note.setWordWrap(True)
         self.ollama_think = QCheckBox(tr("NoThink aktivieren (Thinking deaktivieren)"))
         self.ollama_think.setChecked(not bool(config.get("ollama_think", False)))
         layout.addRow(tr("Ollama-Serveradresse"), self.ollama_url)
         layout.addRow(tr("Ollama-Modell"), ollama_model_wrap)
         layout.addRow(tr("Ollama-Kontextgröße"), self.ollama_context)
+        layout.addRow("", self.ollama_context_note)
         layout.addRow("", self.ollama_think)
 
         self.programming_timeout = QComboBox()
