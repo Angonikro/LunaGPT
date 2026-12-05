@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+### 1.13.10 – Nutzer-/KI-Perspektive im Gedächtnis korrigiert
+- Systemanweisungen im allgemeinen Modus und im Programmiermodus präzisieren die Rollen von Nutzer und LunaGPT.
+- Selbstbezogene Fragen des Nutzers wie „Wie heiße ich?“, „Was mache ich gerne?“ und „Was sind meine Hobbys?“ werden als Fragen über den Nutzer verstanden und anhand der verfügbaren gespeicherten Nutzererinnerungen beantwortet.
+- Fragen an LunaGPT wie „Wie heißt du?“ oder „Was machst du gerne?“ bleiben davon getrennt.
+- Auch der Verarbeitungspfad mit bereitgestelltem Gedächtniskontext erhält dieselbe verbindliche Perspektivregel.
+- README und Debian-Paketmetadaten auf Version 1.13.10 aktualisiert.
+
+
 ### 1.13.9 - Json Werkzeugbefehl
 - Bessere erkennung der Json Befehle unter Ollama.
 
