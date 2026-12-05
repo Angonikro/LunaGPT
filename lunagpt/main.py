@@ -8,7 +8,7 @@ except ImportError:
 from pathlib import Path
 from datetime import datetime
 from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QUrl, QDir, QSettings, QFileSystemWatcher, QProcess, QProcessEnvironment, QSocketNotifier
-from PySide6.QtGui import (QFont, QAction, QPixmap, QImage, QTextCursor, QDesktopServices, QSyntaxHighlighter, QTextCharFormat, QColor, QPainter, QTextFormat)
+from PySide6.QtGui import (QFont, QAction, QPixmap, QImage, QTextCursor, QDesktopServices, QSyntaxHighlighter, QTextCharFormat, QColor, QPainter, QTextFormat, QTextDocument)
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QListWidget, QListWidgetItem, QTextBrowser, QTextEdit, QPushButton, QLabel, QLineEdit,
     QFileDialog, QMessageBox, QComboBox, QCheckBox, QSplitter, QInputDialog, QDialog,
@@ -337,58 +337,95 @@ UI_TRANSLATIONS.update({
     '        <h2>11. Sprachbefehle für das Gedächtnis</h2>\n        <p>Du kannst LunaGPT in normaler Sprache sagen, was mit einer Erinnerung geschehen soll. Die folgenden Formulierungen sind Beispiele und keine starren Kommandos. Ähnliche, eindeutig formulierte Sätze werden ebenfalls erkannt. Die Gedächtnisbefehle stehen in ChatGPT- und Ollama-Unterhaltungen zur Verfügung.</p>\n\n        <h3>Informationen merken und speichern</h3>\n        <ul>\n          <li><code>Merk dir, dass …</code>, <code>Merke dir …</code>, <code>Merk dir das …</code></li>\n          <li><code>Speichere …</code>, <code>Speichere das …</code>, <code>Bitte merken …</code>, <code>Bitte speichern …</code></li>\n          <li><code>Halte das fest …</code>, <code>Notiere dir …</code>, <code>Vergiss nicht, dass …</code></li>\n          <li><code>Das sollst du dir merken …</code>, <code>Behalte das im Hinterkopf</code>, <code>Das solltest du behalten</code></li>\n          <li><code>Präge dir das ein</code>, <code>Das ist wichtig für später</code>, <code>Behalte diese Information</code></li>\n          <li><code>Das musst du dir merken</code>, <code>Nimm das in deine Erinnerungen auf</code>, <code>Das gehört zu meinem Wissen</code></li>\n          <li><code>Denk künftig daran</code>, <code>Das gilt ab jetzt</code></li>\n        </ul>\n        <p>Ohne eine ausdrückliche Zielangabe speichert LunaGPT die Information im Gedächtnis des aktuell geöffneten Chats.</p>\n\n        <h3>Im globalen Gedächtnis speichern</h3>\n        <p>Wenn die Information auch in anderen Unterhaltungen verfügbar sein soll, sage zum Beispiel:</p>\n        <ul>\n          <li><code>Speichere das im globalen Gedächtnis</code> oder <code>Merk dir das global</code></li>\n          <li><code>Das soll chatübergreifend erhalten bleiben</code></li>\n          <li><code>Das gilt für alle zukünftigen Chats</code></li>\n          <li><code>Nimm das in dein Langzeitgedächtnis auf</code></li>\n          <li><code>Das gehört in deine dauerhaften Erinnerungen</code></li>\n          <li><code>Behalte diese Information auch in anderen Gesprächen</code></li>\n          <li><code>Das sollst du dir dauerhaft merken</code></li>\n        </ul>\n        <p>Auch Formulierungen wie „global speichern“, „in allen Chats“ oder „chatübergreifend“ kennzeichnen das globale Gedächtnis.</p>\n\n        <h3>Nur für den aktuellen Chat merken</h3>\n        <ul>\n          <li><code>Für diesen Chat merken</code></li>\n          <li><code>Das brauchen wir später in diesem Gespräch</code></li>\n          <li><code>Halte unseren aktuellen Stand fest</code></li>\n          <li><code>Das gehört zu unserem aktuellen Projektstand</code></li>\n          <li><code>Behalte das für unsere weitere Arbeit hier</code></li>\n        </ul>\n\n        <h3>Erinnerungen kopieren oder verschieben</h3>\n        <ul>\n          <li><code>Kopiere … ins globale Gedächtnis</code> – erstellt einen globalen Eintrag; die Chat-Erinnerung bleibt erhalten.</li>\n          <li><code>Verschiebe … ins globale Gedächtnis</code> – speichert den globalen Eintrag und entfernt danach den entsprechenden Chat-Eintrag.</li>\n          <li><code>Übertrage … ins globale Gedächtnis</code> – wird als Verschieben behandelt.</li>\n          <li><code>Übernimm das dauerhaft</code> oder <code>Mach aus dieser Chat-Erinnerung eine dauerhafte Erinnerung</code></li>\n          <li><code>Nimm diese Information in dein Langzeitgedächtnis</code> oder <code>Das soll auch in anderen Chats verfügbar sein</code></li>\n        </ul>\n        <p>Beim Kopieren bleibt der Ursprung erhalten. Beim Verschieben wird der Chat-Eintrag erst entfernt, wenn das Speichern im globalen Gedächtnis erfolgreich war.</p>\n\n        <h3>Erinnerungen korrigieren, aktualisieren oder löschen</h3>\n        <ul>\n          <li><code>Korrigiere deine Erinnerung über …</code> – eine bestehende Information gezielt berichtigen.</li>\n          <li><code>Das stimmt nicht mehr</code> oder <code>Diese Information ist veraltet</code> – weist auf eine notwendige Aktualisierung hin.</li>\n          <li><code>Das kannst du vergessen</code> oder <code>Das brauche ich nicht mehr</code> – kann eine Erinnerung entfernen, wenn eindeutig ist, welche gemeint ist.</li>\n        </ul>\n        <p><b>Wichtig:</b> LunaGPT darf nicht raten, welche Erinnerung gemeint ist. Wenn mehrere Einträge passen oder das Ziel nicht eindeutig ist, muss Luna nachfragen. Ein unklarer Löschwunsch darf nicht zum Löschen eines beliebigen Eintrags führen.</p>\n\n        <h3>Automatisches Gedächtnis</h3>\n        <p>Wenn das automatische Speichern aktiviert ist, kann LunaGPT bestätigte Entscheidungen, bewährte Lösungen und dauerhaft hilfreiche Präferenzen im globalen Gedächtnis ablegen. Vorläufige Ideen und offene Punkte gehören in der Regel in das Gedächtnis des aktuellen Chats. Du kannst gespeicherte Einträge jederzeit über <b>Werkzeuge → Globales Gedächtnis</b> beziehungsweise die Gedächtnisverwaltung ansehen und verwalten.</p>\n\n        <div class="tip"><b>Tipp:</b> Nenne bei wichtigen Informationen ausdrücklich das Ziel – „für diesen Chat“ oder „global“. So ist klar, ob LunaGPT die Information nur in dieser Unterhaltung oder auch in zukünftigen Chats berücksichtigen soll.</div>\n\n        <h3>Bildmodus beenden und nur mit Text weitermachen</h3>\n        <p>Nach einer Bildanalyse kannst du den Bildmodus jederzeit beenden. Der Chat bleibt bestehen, aber LunaGPT verwendet ab diesem Zeitpunkt in diesem Chat keine früheren Bilddaten, Bildbeschreibungen, Bildanhänge oder alten Gesprächsnachrichten mehr für die Anfrage an Ollama. Es wird nur der Text der jeweils neu geschriebenen Nachricht gesendet. Noch im Eingabefeld liegende Anhänge werden beim Beenden verworfen.</p>\n        <ul>\n          <li><code>Bildmodus beenden</code> oder <code>Beende den Bildmodus</code></li>\n          <li><code>Bildkontext beenden</code> oder <code>Beende den Bildkontext</code></li>\n          <li><code>Neues Thema</code>, <code>Mal was anderes</code> oder <code>Thema wechseln</code></li>\n          <li><code>Ohne Bild weiter</code> oder <code>Nur Text senden</code></li>\n        </ul>\n        <p>Ein neu angehängtes Bild startet wieder eine Bildanalyse.</p>': '        <h2>11. Memory voice commands</h2>\n        <p>You can tell LunaGPT in everyday language what to do with a memory. The phrases below are examples, not rigid commands. Clearly worded equivalent phrases are also supported. Memory commands are available in ChatGPT and Ollama conversations.</p>\n\n        <h3>Remember and save information</h3>\n        <ul>\n          <li><code>Remember that …</code>, <code>Keep in mind that …</code>, <code>Make a note of …</code></li>\n          <li><code>Save this …</code>, <code>Please remember …</code>, <code>Don\'t forget that …</code></li>\n          <li><code>Keep this in mind</code>, <code>This is important for later</code>, <code>You should remember this</code></li>\n          <li><code>Add this to your memories</code>, <code>Remember this from now on</code>, <code>This applies from now on</code></li>\n        </ul>\n        <p>If you do not specify a destination, LunaGPT saves the information in the memory of the currently open chat.</p>\n\n        <h3>Save to global memory</h3>\n        <p>To make information available in other conversations as well, use phrases such as:</p>\n        <ul>\n          <li><code>Save this in global memory</code> or <code>Remember this globally</code></li>\n          <li><code>Keep this available across chats</code></li>\n          <li><code>This applies to all future chats</code></li>\n          <li><code>Add this to your long-term memory</code></li>\n          <li><code>Keep this in your permanent memories</code></li>\n          <li><code>Remember this in other conversations too</code></li>\n          <li><code>Remember this permanently</code></li>\n        </ul>\n\n        <h3>Remember only in the current chat</h3>\n        <ul>\n          <li><code>Remember this for this chat</code></li>\n          <li><code>We will need this later in this conversation</code></li>\n          <li><code>Keep a note of our current progress</code></li>\n          <li><code>This is part of our current project status</code></li>\n          <li><code>Keep this in mind for our work here</code></li>\n        </ul>\n\n        <h3>Copy or move memories</h3>\n        <ul>\n          <li><code>Copy … to global memory</code> – creates a global entry and keeps the chat memory.</li>\n          <li><code>Move … to global memory</code> – saves the global entry and then removes the matching chat entry.</li>\n          <li><code>Transfer … to global memory</code> – treated as a move.</li>\n          <li><code>Make this permanent</code> or <code>Turn this chat memory into a permanent memory</code></li>\n          <li><code>Add this information to your long-term memory</code> or <code>Make this available in other chats too</code></li>\n        </ul>\n        <p>Copying keeps the original entry. Moving removes the chat entry only after the global save has succeeded.</p>\n\n        <h3>Correct, update, or delete memories</h3>\n        <ul>\n          <li><code>Correct your memory about …</code> – explicitly correct an existing item.</li>\n          <li><code>That is no longer true</code> or <code>This information is outdated</code> – indicates that an item needs updating.</li>\n          <li><code>You can forget that</code> or <code>I no longer need that</code> – can remove a memory when the intended item is unambiguous.</li>\n        </ul>\n        <p><b>Important:</b> LunaGPT must not guess which memory you mean. If several entries match or the target is unclear, Luna must ask you. An ambiguous deletion request must never delete an arbitrary entry.</p>\n\n        <h3>Automatic memory</h3>\n        <p>When automatic saving is enabled, LunaGPT can store confirmed decisions, proven solutions, and stable useful preferences in global memory. Tentative ideas and unresolved points generally belong in the current chat\'s memory. You can review and manage saved entries through <b>Tools → Global Memory</b> or the memory manager.</p>\n\n        <div class="tip"><b>Tip:</b> For important information, specify the destination – “for this chat” or “globally”. This makes it clear whether LunaGPT should use the information only in this conversation or in future chats too.</div>\n\n        <h3>End image mode and continue with text only</h3>\n        <p>You can end image mode at any time after an image analysis. The chat remains available, but from then on LunaGPT will not include previous image data, image descriptions, image attachments, or earlier chat messages in requests to Ollama in this chat. Only the text of the newly written message is sent. Any attachments still present in the input area are discarded when image mode ends.</p>\n        <ul>\n          <li><code>End image mode</code> or <code>Exit image mode</code></li>\n          <li><code>End image context</code> or <code>Stop using the image</code></li>\n          <li><code>New topic</code>, <code>Something else</code>, or <code>Change the subject</code></li>\n          <li><code>Continue without the image</code> or <code>Text only</code></li>\n        </ul>\n        <p>Attaching a new image starts a new image analysis.</p>',
 })
 
+
+# Lokale semantische Erweiterung ohne Cloud, zusätzliche Pakete oder Modell-Downloads.
+# Synonymgruppen verbinden häufige Formulierungen; Wortstämme fangen Flexionen ab.
+_MEMORY_SYNONYM_GROUPS = (
+    ("raspi", "raspberry", "pi", "raspberrypi", "einplatinencomputer"),
+    ("speicher", "ram", "arbeitsspeicher", "memory", "kontextgröße", "contextsize", "tokens", "token"),
+    ("kontext", "context", "kontextgröße", "contextsize", "tokens", "token"),
+    ("langsam", "träge", "geschwindigkeit", "performance", "tempo", "auslastung", "schnell", "flüssig"),
+    ("fehler", "problem", "störung", "bug", "defekt", "absturz"),
+    ("reparieren", "beheben", "fixen", "korrigieren", "wiederherstellen"),
+    ("projekt", "software", "programm", "anwendung", "app"),
+    ("sprachmodell", "modell", "llm", "ollama", "ki-modell"),
+    ("chat", "gespräch", "unterhaltung", "verlauf"),
+    ("gedächtnis", "erinnerung", "memory", "wissen"),
+    ("einstellen", "konfigurieren", "anpassen", "festlegen", "setzen"),
+    ("größe", "umfang", "kapazität", "limit", "maximum"),
+    ("datei", "dokument", "anhang", "file"),
+    ("bild", "foto", "grafik", "image"),
+    ("suchen", "finden", "recherchieren", "durchsuchen"),
+    ("neu", "aktuell", "letzte", "zuletzt", "version"),
+)
+_MEMORY_SYNONYMS = {}
+for _group in _MEMORY_SYNONYM_GROUPS:
+    for _word in _group:
+        _MEMORY_SYNONYMS[_word] = set(_group)
+
+def _memory_terms(value):
+    """Erzeugt normalisierte Suchbegriffe plus eng begrenzte Synonyme."""
+    words = {w for w in re.findall(r"[a-zA-ZäöüßÄÖÜ0-9]{2,}", str(value).casefold())
+             if w not in _KNOWLEDGE_STOPWORDS and not w.isdigit()}
+    expanded = set(words)
+    for word in words:
+        expanded.update(_MEMORY_SYNONYMS.get(word, ()))
+        # Einfache deutsche/englische Flexionsnormalisierung für häufige Endungen.
+        for suffix in ("ungen", "ung", "ern", "en", "er", "es", "e", "s", "ing", "ed"):
+            if len(word) > len(suffix) + 3 and word.endswith(suffix):
+                expanded.add(word[:-len(suffix)])
+                break
+    return expanded
+
 _KNOWLEDGE_STOPWORDS = {
     "aber", "alle", "alles", "also", "als", "am", "an", "and", "auch", "auf", "aus", "bei", "bin", "bis", "bitte", "das", "dass", "dem", "den", "der", "des", "die", "dies", "diese", "dieser", "doch", "du", "ein", "eine", "einem", "einen", "einer", "eines", "er", "es", "für", "hat", "hier", "ich", "im", "in", "ist", "ja", "kein", "keine", "kann", "mit", "nach", "nicht", "noch", "oder", "sein", "sie", "sind", "so", "und", "uns", "vom", "von", "war", "was", "wie", "wieder", "wir", "zu", "zum", "zur", "the", "and", "for", "from", "how", "is", "it", "of", "on", "or", "that", "the", "to", "was", "with"
 }
 
 def select_relevant_knowledge(query, chat_title="", limit=30):
-    """Wählt lokal die bis zu 30 passendsten Wissenseinträge aus; kein Zeitfenster."""
+    """Hybride lokale Suche: Stichwörter, Synonym-/Wortstammerweiterung und Relevanzranking."""
     safe_limit = max(0, min(30, int(limit)))
     rows = dball("SELECT id,title,content FROM knowledge")
-    if not rows:
+    if not rows or safe_limit == 0:
         return []
-    def tokens(value):
-        return {w for w in re.findall(r"[a-zA-ZäöüßÄÖÜ0-9]{2,}", str(value).casefold())
-                if w not in _KNOWLEDGE_STOPWORDS and not w.isdigit()}
-    query_terms = tokens(query)
-    project_terms = tokens(chat_title) - query_terms
+    query_words = {w for w in re.findall(r"[a-zA-ZäöüßÄÖÜ0-9]{2,}", str(query).casefold())
+                   if w not in _KNOWLEDGE_STOPWORDS and not w.isdigit()}
+    query_terms = _memory_terms(query)
+    project_terms = _memory_terms(chat_title) - query_terms
     if not query_terms and not project_terms:
         return []
-    documents = [(int(i), str(t or ""), str(c or ""), tokens(t) | tokens(c)) for i,t,c in rows]
+    documents = [(int(i), str(t or ""), str(c or ""),
+                  _memory_terms(str(t or "") + " " + str(c or "")),
+                  _memory_terms(t)) for i,t,c in rows]
     total = len(documents)
     df = {}
-    for _, _, _, terms in documents:
+    for _, _, _, terms, _ in documents:
         for term in terms:
             df[term] = df.get(term, 0) + 1
     ranked = []
-    candidate_count = 0
     normalized_query = " ".join(str(query or "").casefold().split())
-    for ident, title, content, terms in documents:
-        title_terms = tokens(title)
+    for ident, title, content, terms, title_terms in documents:
+        matched = query_terms & terms
+        literal_matched = query_words & terms
         score = 0.0
-        matched = 0
-        for term in query_terms:
-            if term in terms:
-                matched += 1
-                idf = 1.0 + __import__("math").log((total + 1) / (df.get(term, 0) + 1))
-                score += idf * (2.8 if term in title_terms else 1.0)
-        project_bonus = 0.0
-        for term in project_terms:
-            if term in terms:
-                project_bonus += 0.35 * (1.0 + __import__("math").log((total + 1) / (df.get(term, 0) + 1)))
-        if not matched and not project_bonus:
-            continue
-        candidate_count += 1
-        coverage = matched / max(1, len(query_terms))
-        score = score / max(1.0, len(query_terms) ** 0.5) + coverage * 1.4 + project_bonus
-        if normalized_query and len(normalized_query) >= 5 and normalized_query in (title + " " + content).casefold():
+        for term in matched:
+            idf = 1.0 + __import__("math").log((total + 1) / (df.get(term, 0) + 1))
+            score += idf * (2.8 if term in title_terms else 1.0)
+        # Direkte Wortübereinstimmungen stärker als nur synonymische Erweiterungen.
+        score += len(literal_matched) * 1.8
+        coverage = len(matched) / max(1, len(query_terms))
+        project_bonus = sum(
+            0.25 * (1.0 + __import__("math").log((total + 1) / (df.get(term, 0) + 1)))
+            for term in project_terms if term in terms)
+        score = score / max(1.0, len(query_terms) ** 0.5) + coverage * 1.8 + project_bonus
+        haystack = (title + " " + content).casefold()
+        if normalized_query and len(normalized_query) >= 5 and normalized_query in haystack:
             score += 4.0
-        # Ein Treffer muss mindestens einen echten Themenbezug haben; es gibt keine Auffüllung auf 30.
-        if score >= 1.15:
-            ranked.append((score, ident, title, content))
+        # Mindestens ein echter direkter Treffer oder zwei semantisch erweiterte Treffer.
+        if literal_matched or len(matched) >= 2:
+            if score >= 1.15:
+                ranked.append((score, ident, title, content))
     ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    selected = [(title, content) for _, _, title, content in ranked[:safe_limit]]
-    return selected
+    return [(title, content) for _, _, title, content in ranked[:safe_limit]]
 
 
 def frage_de(parent, title, text, buttons=QMessageBox.Yes | QMessageBox.No, defaultButton=QMessageBox.NoButton):
@@ -820,28 +857,32 @@ def extract_file(path):
     raise ValueError("Dieses Dateiformat wird nicht unterstützt. Unterstützt: Bilder, PDF, TXT/MD/Code/JSON/CSV, ZIP-Archive und Debian-Pakete (.deb).")
 
 def select_relevant_chat_memory(chat_id, query, limit=30):
-    """Liefert nur passende Erinnerungen aus dem aktuellen Chatgedächtnis."""
+    """Hybride lokale Suche ausschließlich im Gesprächsgedächtnis des aktuellen Chats."""
     if not chat_id:
         return []
     rows = dball("SELECT id,title,content FROM chat_memory WHERE chat_id=?", (chat_id,))
     if not rows:
         return []
-    def words(value):
-        return {w for w in re.findall(r"[a-zA-ZäöüßÄÖÜ0-9]{2,}", str(value).casefold())
-                if w not in _KNOWLEDGE_STOPWORDS and not w.isdigit()}
-    q = words(query)
+    query_words = {w for w in re.findall(r"[a-zA-ZäöüßÄÖÜ0-9]{2,}", str(query).casefold())
+                   if w not in _KNOWLEDGE_STOPWORDS and not w.isdigit()}
+    q = _memory_terms(query)
     if not q:
         return []
     docs=[]
+    normalized_query = " ".join(str(query).casefold().split())
     for ident,title,content in rows:
-        title_words=words(title); body_words=words(content)
-        overlap=q & (title_words | body_words)
+        title_words=_memory_terms(title)
+        body_words=_memory_terms(content)
+        terms=title_words | body_words
+        overlap=q & terms
+        literal=query_words & terms
         if not overlap:
             continue
-        score=(len(overlap)/len(q))*2.0 + len(overlap & title_words)*1.5
-        if len(" ".join(str(query).casefold().split())) >= 5 and " ".join(str(query).casefold().split()) in (str(title)+" "+str(content)).casefold():
+        score=(len(overlap)/max(1,len(q)))*2.5 + len(literal)*1.8 + len(overlap & title_words)*1.5
+        if len(normalized_query) >= 5 and normalized_query in (str(title)+" "+str(content)).casefold():
             score += 3.0
-        docs.append((score, str(title), str(content)))
+        if literal or len(overlap) >= 2:
+            docs.append((score, str(title), str(content)))
     docs.sort(key=lambda item:item[0], reverse=True)
     return [(title,content) for score,title,content in docs[:max(0,min(int(limit),30))] if score >= 1.0]
 
@@ -2866,8 +2907,15 @@ def _ollama_explicit_memory_payload(text):
         r"für\s+diesen\s+chat\s+merken|fuer\s+diesen\s+chat\s+merken|"
         r"nimm\s+das\s+in\s+dein\s+langzeitged[äa]ch?t?nis\s+auf|global\s+speichern|"
         r"nimm\s+diese\s+information\s+in\s+dein\s+langzeitged[äa]ch?t?nis|"
-        r"für\s+diesen\s+chat\s+festhalten|fuer\s+diesen\s+chat\s+festhalten)[.!?]*\s*$",
+        r"für\s+diesen\s+chat\s+festhalten|fuer\s+diesen\s+chat\s+festhalten|"
+        r"global(?:es|en)?[\s-]*ged[äa]ch?t?nis|global)[.!?]*\s*$",
         "", value, flags=re.IGNORECASE).strip(" ,;:")
+    # Bei der häufigen Satzstellung „Aussage, merk dir das global“ wird
+    # „global“ oben als Speicherziel entfernt; auch der davorstehende
+    # Merk-Befehl darf nicht versehentlich Teil des gespeicherten Inhalts sein.
+    content = re.sub(
+        r"[,;.!?\s]*(?:merk(?:e)?\s+dir(?:\s+das)?|merk(?:e)?\s+das)[.!?]*\s*$",
+        "", content, flags=re.IGNORECASE).strip(" ,;:")
     # Speicherort und Einleitungswort aus dem eigentlichen Merktext entfernen.
     # Nutzer schreiben das häufig zusammengeschrieben ("globalengedächtnis")
     # oder mit dem verbreiteten Tippfehler "gedächnis".
@@ -2887,7 +2935,7 @@ def _ollama_explicit_memory_payload(text):
             r"^(?:(?:im|in\s+dem|in\s+das|ins)\s+)?"
             r"(?:global(?:es|en)?[\s-]*ged[äa]ch?t?nis|"
             r"chat[\s-]*ged[äa]ch?t?nis|gesprächs[\s-]*ged[äa]ch?t?nis|langzeitged[äa]ch?t?nis|"
-            r"dauerhafte[\s-]*erinnerungen)"
+            r"dauerhafte[\s-]*erinnerungen|global)"
             r"\s*[,;:]?\s*",
             "", content, flags=re.IGNORECASE)
         content = re.sub(r"^(?:dass|das)\s+", "", content, flags=re.IGNORECASE)
@@ -2908,7 +2956,7 @@ def _ollama_explicit_memory_payload(text):
         r"für\s+alle\s+zukünftigen\s+chats|fuer\s+alle\s+zukuenftigen\s+chats|"
         r"in\s+anderen\s+gesprächen|in\s+anderen\s+gespraechen|"
         r"dauerhaft(?:es)?\s+merken|dauerhaft\s+speichern|langzeitged[äa]ch?t?nis|"
-        r"dauerhafte\s+erinnerungen|mein\s+langzeitged[äa]ch?t?nis)\b",
+        r"dauerhafte[\s-]*erinnerungen|mein\s+langzeitged[äa]ch?t?nis|global)\b",
         value, re.IGNORECASE))
     title = "Ausdrücklich gemerkte Information"
     friend = re.search(r"\b(mein(?:e|en)?\s+freund(?:in)?\s+heißt\s+[^.!?]+)", content, re.IGNORECASE)
@@ -7117,8 +7165,9 @@ class SendPreparationWorker(QThread):
             con = sqlite3.connect(DB, timeout=30)
             con.execute("PRAGMA busy_timeout=30000")
             con.execute("BEGIN IMMEDIATE")
+            created = datetime.now().astimezone().isoformat(timespec="seconds")
             con.execute("INSERT INTO messages(chat_id,role,content,created) VALUES(?,?,?,?)",
-                        (self.chat_id, "user", self.display_text, datetime.now().isoformat()))
+                        (self.chat_id, "user", self.display_text, created))
             count = int(con.execute("SELECT count(*) FROM messages WHERE chat_id=?", (self.chat_id,)).fetchone()[0])
             row = con.execute("SELECT title FROM chats WHERE id=?", (self.chat_id,)).fetchone()
             title = row[0] if row else "LunaGPT"
@@ -7132,7 +7181,7 @@ class SendPreparationWorker(QThread):
                 (self.chat_id,)).fetchall()
             con.commit()
             self.done.emit({"chat_id": self.chat_id, "count": count, "title": title,
-                            "renamed": renamed, "history": list(reversed(history))})
+                            "renamed": renamed, "created": created, "history": list(reversed(history))})
         except Exception as exc:
             if con is not None:
                 con.rollback()
@@ -8772,13 +8821,61 @@ class MainWindow(QMainWindow):
         self.chat_title_worker.done.connect(self._chat_title_ready)
         self.chat_title_worker.start()
 
+    def _transcript_markdown_html(self, content):
+        """Wandelt Nachrichten mit Qt-Markdown in formatiertes HTML um."""
+        document = QTextDocument()
+        document.setMarkdown(str(content or ""))
+        rendered = document.toHtml()
+        match = re.search(r"<body[^>]*>(.*?)</body>", rendered, re.IGNORECASE | re.DOTALL)
+        return match.group(1) if match else rendered
+
+    def _format_message_timestamp(self, created=None):
+        """Formatiert den gespeicherten Nachrichtenzeitpunkt lokal und kompakt."""
+        try:
+            stamp = datetime.fromisoformat(str(created)) if created else datetime.now().astimezone()
+            if stamp.tzinfo is None:
+                stamp = stamp.astimezone()
+            else:
+                stamp = stamp.astimezone()
+            return stamp.strftime("%d.%m.%Y · %H:%M")
+        except (TypeError, ValueError, OverflowError):
+            return datetime.now().astimezone().strftime("%d.%m.%Y · %H:%M")
+
+    def _transcript_body_color(self):
+        """Liefert die normale Textfarbe passend zum aktiven LunaGPT-Design."""
+        return "#e8eaf0" if self.dark_theme else "#202532"
+
+    def _insert_transcript_message(self, cursor, role, content, created=None):
+        """Fügt Sprecher, Zeitstempel und Nachricht mit gut lesbarer Formatierung ein."""
+        if self.transcript.document().characterCount() > 1:
+            cursor.insertBlock()
+        if role == "assistant":
+            cursor.insertHtml('<span style="font-size:16px;font-weight:700;color:#b7a6ff">🐭 Luna</span>')
+        else:
+            cursor.insertHtml('<span style="font-size:15px;font-weight:700;color:#85c7ff">Du</span>')
+        cursor.insertBlock()
+        stamp = self._format_message_timestamp(created)
+        cursor.insertHtml('<span style="color:#888888;font-size:10px">' + stamp + '</span>')
+        cursor.insertBlock()
+        body_color = self._transcript_body_color()
+        body_html = self._transcript_markdown_html(content)
+        cursor.insertHtml('<div style="font-size:14px;color:' + body_color + '">' + body_html + '</div>')
+
+    def _append_transcript_message(self, role, content, created=None):
+        """Fügt genau eine Nachricht samt Datum/Uhrzeit an den Verlauf an."""
+        cursor = self.transcript.textCursor()
+        cursor.movePosition(QTextCursor.End)
+        self._insert_transcript_message(cursor, role, content, created)
+        self.transcript.setTextCursor(cursor)
+        self.transcript.ensureCursorVisible()
+
     def _render_chat_chunk(self):
         state=getattr(self,"_chat_render_state",None)
         if not state or state["generation"] != self._chat_load_generation or str(self.current_chat or "") != str(state["chat_id"]):
             return
         rows=state["rows"]
         end=min(state["index"]+75,len(rows))
-        chunks=[]
+        visible_rows=[]
         for role,content,created in rows[state["index"]:end]:
             # Technische Ollama-Protokolle bleiben gespeichert, werden aber
             # ausschließlich im Programmiermodus in den Verlauf eingeblendet.
@@ -8786,15 +8883,12 @@ class MainWindow(QMainWindow):
                     and str(content).startswith("🧾 Ollama-Kommunikationsprotokoll")
                     and self.mode.currentData() != "Programmiermodus"):
                 continue
-            safe=str(content).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\n","<br>")
-            if role=="assistant":
-                chunks.append(f'<div style="margin:12px 0"><b style="color:#b7a6ff">🐭 Luna</b><p>{safe}</p></div>')
-            else:
-                chunks.append(f'<div style="margin:12px 0"><b style="color:#85c7ff">Du</b><p>{safe}</p></div>')
-        if chunks:
+            visible_rows.append((role, content, created))
+        if visible_rows:
             cursor=self.transcript.textCursor()
             cursor.movePosition(QTextCursor.End)
-            cursor.insertHtml("".join(chunks))
+            for role, content, created in visible_rows:
+                self._insert_transcript_message(cursor, role, content, created)
             self.transcript.setTextCursor(cursor)
         state["index"]=end
         if end < len(rows):
@@ -8881,7 +8975,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "_ollama_stream_started", False):
             cursor = self.transcript.textCursor()
             cursor.movePosition(QTextCursor.End)
-            cursor.insertHtml("</p></div>")
+            cursor.insertBlock()
             self.transcript.setTextCursor(cursor)
             self._ollama_stream_started = False
         self._pending_send = None
@@ -9019,7 +9113,14 @@ class MainWindow(QMainWindow):
             hist[-1]["content"] = user_content if user_content else pending.get("query", "")
         title=result.get("title") or "LunaGPT"
         if result.get("renamed"):
-            self.refresh_chats(pending["chat_id"])
+            # Nur den Titel in der Seitenleiste aktualisieren. refresh_chats()
+            # würde auch load_chat() auslösen und den gerade sichtbaren Verlauf
+            # erneut aufbauen; die aktuelle Nachricht könnte doppelt erscheinen.
+            for index in range(self.chats.count()):
+                item = self.chats.item(index)
+                if str(item.data(Qt.UserRole)) == str(pending["chat_id"]):
+                    item.setText(title)
+                    break
         system=CODE_PROMPT if self.mode.currentData()=="Programmiermodus" else SYSTEM_PROMPT
         if pending["config"].get("knowledge_auto_save", True):
             system += "\n\nAUTOMATISCHER AUFBAU DES GLOBALEN GEDÄCHTNISSES: Prüfe bei jeder Nachricht, ob eine langfristig nützliche Information vorliegt. GLOBAL speichern mit save_knowledge darfst du ausschließlich (a) ausdrücklich endgültig bestätigte/entschiedene Projektvorgaben, (b) nachweislich funktionierende technische Lösungen, (c) stabile dauerhafte Arbeitspräferenzen. Eine Idee, ein Vorschlag, eine Möglichkeit, ein Experiment, ein Plan ohne Freigabe oder eine ausdrücklich noch offene/nicht endgültige Entscheidung ist KEINE globale Erinnerung. Formulierungen wie „ich überlege“, „vielleicht“, „eventuell“, „ich bin mir nicht sicher“, „noch nicht entschieden“, „erst ausprobieren“, „vorläufig“, „offen“ oder „später entscheiden“ sind klare Stoppsignale: NICHT save_knowledge aufrufen. Wenn so eine Überlegung für den laufenden Chat wichtig ist, speichere sie höchstens mit save_chat_memory und kennzeichne Titel/Inhalt als „VORLÄUFIG/OFFEN“; andernfalls gar nicht speichern. Erst wenn der Nutzer später ausdrücklich eine endgültige Entscheidung trifft, speichere die bestätigte Entscheidung global. Entferne anschließend ausschließlich einen inhaltlich exakt identischen Chat-Eintrag; alle anderen Gesprächserinnerungen bleiben unverändert. Bei Unsicherheit immer NICHT global speichern. Keine Zugangsdaten, API-Schlüssel, Passwörter oder sensiblen persönlichen/medizinischen Angaben speichern. Duplikate vermeiden. Teile kurz mit, wenn etwas gespeichert/aktualisiert wurde."
@@ -9033,7 +9134,10 @@ class MainWindow(QMainWindow):
         messages=[{"role":"system","content":system}]+hist
         pending["messages"] = messages
         pending["chat_title"] = title
-        self.load_chat()
+        # Der bestehende Verlauf bleibt im QTextBrowser stehen. Nur die soeben
+        # gespeicherte Nutzernachricht wird ergänzt; kein kompletter Chat-Neuaufbau.
+        if str(self.current_chat or "") == str(pending.get("chat_id") or ""):
+            self._append_transcript_message("user", pending.get("display", ""), result.get("created"))
         self.status.setText(tr("Gedächtnis wird durchsucht …"))
         self.memory_worker = MemoryContextWorker(pending["chat_id"], pending["query"], title)
         self.memory_worker.done.connect(self.on_memory_context_ready)
@@ -9091,7 +9195,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "_ollama_stream_started", False):
             cursor = self.transcript.textCursor()
             cursor.movePosition(QTextCursor.End)
-            cursor.insertHtml("</p></div>")
+            cursor.insertBlock()
             self.transcript.setTextCursor(cursor)
             self._ollama_stream_started = False
         safe = str(content).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
@@ -9112,14 +9216,25 @@ class MainWindow(QMainWindow):
             return
         if not getattr(self, "_ollama_stream_started", False):
             self._ollama_stream_started = True
+            self._ollama_stream_created = datetime.now().astimezone().isoformat(timespec="seconds")
             cursor = self.transcript.textCursor()
             cursor.movePosition(QTextCursor.End)
-            cursor.insertHtml('<div style="margin:12px 0"><b style="color:#b7a6ff">🐭 Luna</b><p>')
+            if self.transcript.document().characterCount() > 1:
+                cursor.insertBlock()
+            cursor.insertHtml('<span style="font-size:16px;font-weight:700;color:#b7a6ff">🐭 Luna</span>')
+            cursor.insertBlock()
+            cursor.insertHtml('<span style="color:#888888;font-size:10px">' + self._format_message_timestamp(self._ollama_stream_created) + '</span>')
+            cursor.insertBlock()
             self.transcript.setTextCursor(cursor)
-        safe = str(chunk).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
         cursor = self.transcript.textCursor()
         cursor.movePosition(QTextCursor.End)
-        cursor.insertHtml(safe)
+        # Streaming-Text behält Leerzeichen; die explizite Formatierung stellt
+        # dieselbe gut lesbare Schriftgröße/Farbe wie im geladenen Verlauf sicher.
+        fmt = QTextCharFormat()
+        fmt.setFontPointSize(10.5)  # entspricht ungefähr 14 px
+        fmt.setForeground(QColor(self._transcript_body_color()))
+        cursor.setCharFormat(fmt)
+        cursor.insertText(str(chunk))
         self.transcript.setTextCursor(cursor)
         self.transcript.ensureCursorVisible()
 
@@ -9149,26 +9264,31 @@ class MainWindow(QMainWindow):
             return
 
     def reply(self, answer, originating_chat_id):
+        self._last_reply_was_streamed = bool(getattr(self, "_ollama_stream_started", False))
+        response_created = (getattr(self, "_ollama_stream_created", None)
+                            if self._last_reply_was_streamed else None) or datetime.now().astimezone().isoformat(timespec="seconds")
         if getattr(self, "_ollama_stream_started", False):
-            cursor = self.transcript.textCursor()
-            cursor.movePosition(QTextCursor.End)
-            cursor.insertHtml("</p></div>")
-            self.transcript.setTextCursor(cursor)
+            # Keinen zusätzlichen Leerblock nach einer gestreamten Antwort
+            # einfügen. Der nächste Sprecher wird beim Anhängen seiner Nachricht
+            # selbst in einem neuen Block begonnen.
             self._ollama_stream_started = False
         # Antwort dauerhaft speichern, ohne den GUI-Hauptthread auf SQLite warten zu lassen.
         self._set_thinking(False)
         self.status.setText(tr("Antwort wird gespeichert …"))
         self.reply_save_worker = FunctionWorker(
             lambda: dball("INSERT INTO messages(chat_id,role,content,created) VALUES(?,?,?,?)",
-                           (originating_chat_id, "assistant", answer, datetime.now().isoformat()), False), parent=self)
-        self.reply_save_worker.done.connect(lambda _result: self._reply_saved(answer, originating_chat_id))
+                           (originating_chat_id, "assistant", answer, response_created), False), parent=self)
+        streamed = bool(getattr(self, "_last_reply_was_streamed", False))
+        self.reply_save_worker.done.connect(lambda _result: self._reply_saved(answer, originating_chat_id, streamed, response_created))
         self.reply_save_worker.failed.connect(lambda message: self._reply_save_failed(message, answer, originating_chat_id))
         self.reply_save_worker.start()
 
-    def _reply_saved(self, answer, originating_chat_id):
+    def _reply_saved(self, answer, originating_chat_id, was_streamed=False, created=None):
         is_current = str(self.current_chat or "") == str(originating_chat_id or "")
         if is_current:
-            self.load_chat()
+            # OpenAI-Antworten lokal ergänzen; Ollama-Streaming steht bereits im Verlauf.
+            if not was_streamed:
+                self._append_transcript_message("assistant", answer, created)
             self.status.setText(tr("Antwort erhalten"))
             if self.config.get("speak"):
                 self.speak(answer)
@@ -9185,7 +9305,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "_ollama_stream_started", False):
             cursor = self.transcript.textCursor()
             cursor.movePosition(QTextCursor.End)
-            cursor.insertHtml("</p></div>")
+            cursor.insertBlock()
             self.transcript.setTextCursor(cursor)
             self._ollama_stream_started = False
         self._pending_send = None

@@ -1,5 +1,4 @@
-# LunaGPT 1.13.6
-
+# LunaGPT 1.13.7
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -16,6 +15,9 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 - Anmeldung über „Mit ChatGPT anmelden“ im Browser
 - Anmeldung über Ollama möglich.
 - Lokale Chat-Historie und Datei-Anhänge
+- Hybride lokale Gedächtnissuche für Global Memory und Chat Memory: direkte Stichworttreffer werden mit Synonym- und Wortstammerweiterung kombiniert und nach Relevanz bewertet.
+- Die Gedächtnissuche arbeitet lokal ohne Cloud-Dienst, zusätzliche Python-Pakete oder Modell-Downloads.
+- Neue Nutzer- und KI-Nachrichten werden im laufenden Chat schrittweise ergänzt; der vorhandene Chatverlauf wird beim Senden einer Nachricht nicht vollständig neu aufgebaut.
 - Auf ausdrückliche Bitte lokale Suche im vollständigen Verlauf des geöffneten Chats; normale Anfragen bleiben unverändert
 - Sprachein- und -ausgabe; die Mikrofonaufnahme und Spracherkennung laufen in einem Hintergrundthread
 - KI-Dateiwerkzeuge im lokalen Arbeitsbereich `~/Documents/LunaGPT-Arbeitsbereich/`
@@ -225,7 +227,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.13.6_all.deb
+sudo apt install ./lunagpt_1.13.7_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -316,8 +318,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.13.6_all.deb
-dpkg-deb -c dist/lunagpt_1.13.6_all.deb
+dpkg-deb -I dist/lunagpt_1.13.7_all.deb
+dpkg-deb -c dist/lunagpt_1.13.7_all.deb
 ```
 
 ## Projektstruktur

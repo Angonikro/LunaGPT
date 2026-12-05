@@ -1,5 +1,41 @@
 # Änderungsprotokoll
 
+### 1.13.7 – Nachtrag 7: Luna-Schrift und Lesbarkeit wiederhergestellt
+- Die Sprecherüberschrift **🐭 Luna** wird wieder deutlich größer und kräftig lila dargestellt.
+- Luna-Antworten erhalten wieder die normale gut lesbare Schriftgröße und die zum hellen bzw. dunklen Design passende Textfarbe.
+- Die Nutzerüberschrift bleibt blau; Zeitstempel bleiben klein und dezent grau.
+- Zeitstempel, Sprecherreihenfolge und bisherige Absatzabstände bleiben erhalten.
+# Nachtrag 6: Datum und Uhrzeit je Chatnachricht
+- Jede Nutzer- und Luna-Nachricht zeigt jetzt dezent unter der Sprecherüberschrift ihr lokales Datum und ihre Uhrzeit.
+- Beim erneuten Öffnen eines Chats werden die gespeicherten Zeitpunkte aus der Datenbank verwendet; die Anzeige bleibt dadurch stabil.
+- Bei Ollama-Streaming wird der Zeitstempel bereits beim Beginn der Antwort angezeigt und mit demselben Zeitpunkt gespeichert.
+- Die bestehende Sprecherreihenfolge und Nachrichtenformatierung bleiben erhalten.
+# Nachtrag 5: Zusätzliche Leerzeile nach Ollama-Antworten entfernt
+- Nach dem Ende einer gestreamten Luna-Antwort wird kein zusätzlicher leerer Textblock mehr eingefügt.
+- Die nächste Sprecherüberschrift wird weiterhin regulär durch den Nachrichten-Aufbau in einem neuen Block begonnen.
+- Sonstige Chatdarstellung und Formatierung bleiben unverändert
+# Nachtrag 4: Sprecherüberschriften im eigenen Absatz
+- Sprecherzeilen werden nicht mehr als HTML-Absatzfragmente an den Chat angehängt, sondern über explizite Qt-Textblöcke eingefügt.
+- Die Überschrift **Du** bzw. **🐭 Luna** steht dadurch zuverlässig oberhalb des zugehörigen Nachrichtentextes und nicht mehr am Ende der vorherigen Antwort.
+- Verlauf, direkt angehängte Nachrichten und Ollama-Streaming verwenden dieselbe Blocktrennung.
+# Nachtrag 3: Leerzeichen im Ollama-Streaming
+- Eingehende Ollama-Textteile werden als Text statt als einzelne HTML-Fragmente eingefügt.
+- Dadurch bleiben führende Leerzeichen an Token-/Chunk-Grenzen erhalten und Wörter werden beim Live-Aufbau nicht unbeabsichtigt zusammengezogen.
+# Nachtrag 2: Absatz- und Streamingdarstellung
+- Absenderüberschriften werden als eigene Absatzblöcke ausgegeben und dadurch sichtbar vom Nachrichteninhalt getrennt.
+- Verlaufsladen, direkt angehängte Nachrichten und Ollama-Streaming verwenden dieselbe Absatzstruktur.
+- Streaming-Abschnitte werden mit passenden Absatzabschlüssen beendet; fehlerhafte DIV-Schließungen wurden entfernt.
+# Nachtrag: Chatdarstellung korrigiert
+- Markdown-Formatierung wird bei angehängten Nachrichten und beim Laden des Verlaufs einheitlich dargestellt.
+- Absender und Nachrichteninhalt erhalten klare Abstände und lesbare Absatzformatierung.
+- Beim erstmaligen Umbenennen eines Chats wird nur der Titel in der Chatliste aktualisiert. Der sichtbare Verlauf wird dadurch nicht erneut geladen.
+# Hybride Gedächtnissuche und inkrementeller Chat-Aufbau
+- Global Memory und Chat Memory verwenden eine kombinierte lokale Suche aus Stichworttreffern, Synonymgruppen und einfacher Wortstammnormalisierung.
+- Die Suchbegriffe werden erweitert und die gefundenen Einträge anhand ihrer Relevanz bewertet; die Auswahl bleibt auf höchstens 30 Einträge begrenzt.
+- Die Suche benötigt weder einen Cloud-Dienst noch zusätzliche Python-Abhängigkeiten oder herunterzuladende Embedding-Modelle.
+- Neue Nutzer- und KI-Nachrichten werden an die bestehende Chatdarstellung angefügt, statt nach jeder Nachricht den gesamten Verlauf erneut aufzubauen.
+- Der normale Chatwechsel lädt den jeweils ausgewählten Verlauf weiterhin regulär.
+
 ### 1.13.6
 # Chat Fenster angepasst - Tokens erhöht
 - Das Chatfenster baut sich jetz sauberer auf.
