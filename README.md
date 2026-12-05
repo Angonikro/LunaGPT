@@ -24,7 +24,7 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 - Integrierter Projektmanager mit Dateibaum und Editor
 - Optionaler KI-Lesezugriff und separat freischaltbarer Schreibzugriff auf ausgewählte Projektordner
 - Automatische Sicherung vorhandener Dateien vor Änderungen
-- Online-Bildgenerierung über AI Horde
+- Online-Bildgenerierung über AI Horde und Pollinations.
 - Python und c++ Programmierung möglich.
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
 - Gute Programmier Unterstützung für ChatGPT, unter Ollama bedingt getestet wegen zu schwacher Rechenleistung aber technisch auch möglich.
