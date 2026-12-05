@@ -1,4 +1,4 @@
-# LunaGPT 1.13.7
+# LunaGPT 1.13.8
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -24,7 +24,7 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 - Integrierter Projektmanager mit Dateibaum und Editor
 - Optionaler KI-Lesezugriff und separat freischaltbarer Schreibzugriff auf ausgewählte Projektordner
 - Automatische Sicherung vorhandener Dateien vor Änderungen
-- Online-Bildgenerierung über AI Horde und Pollinations.
+- Online-Bildgenerierung über AI Horde
 - Python und c++ Programmierung möglich.
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
 - Gute Programmier Unterstützung für ChatGPT, unter Ollama bedingt getestet wegen zu schwacher Rechenleistung aber technisch auch möglich.
@@ -65,12 +65,231 @@ Tastenkürzel: `Strg+N` neuer Chat, `Strg+F` globale Suche, `Strg+T` Design wech
 - Die Ergebnisse werden erst nach Abschluss über Qt-Signale an die Oberfläche übergeben; Widgets werden ausschließlich im GUI-Thread verändert.
 - **Projektänderungen vergleichen:** Der Projektmanager kann den aktuellen Editorinhalt mit der gespeicherten Datei vergleichen und zeigt einen Unified-Diff, bevor Änderungen gespeichert werden.
 
+## Optionale Internetsuche für Ollama
+- Im Chat kann die **Internetsuche** für eine einzelne Nachricht über das Kontrollkästchen neben „Senden“ eingeschaltet werden. Standardmäßig ist sie ausgeschaltet und wird nach dem Senden wieder deaktiviert.
+- Die Suche verwendet eine selbst gehostete **SearXNG-Instanz**. Die Adresse wird unter **Einstellungen → SearXNG-Serveradresse** konfiguriert (Standard: `http://127.0.0.1:8888`).
+- LunaGPT ruft Suchergebnisse im JSON-Format ab, lädt bis zu fünf passende Webseiten begrenzt nach und übergibt die extrahierten Textauszüge an Ollama. Die Antwort soll die vollständigen Quellen-URLs aufführen.
+- Der lokale Ollama-Betrieb bleibt unverändert. Ohne aktiviertes Kontrollkästchen findet keine SearXNG-Suche statt. Die Funktion ist für den Ollama-Anbieter vorgesehen.
+- **Keine neuen Python-Pakete und keine zusätzlichen zwingenden Debian-Abhängigkeiten.** HTTP, JSON und HTML-Textauswertung verwenden die Python-Standardbibliothek. SearXNG muss separat erreichbar sein; es ist kein Bestandteil des LunaGPT-DEB-Pakets.
+- Externe Webseiteninhalte werden ausdrücklich als nicht vertrauenswürdiges Quellenmaterial markiert.
 
 ## Ollama (lokaler KI-Anbieter)
 
 Ab Version 1.13.4 kann in **Einstellungen → KI-Anbieter** zwischen **GPT / OpenAI** und **Ollama (lokal)** gewählt werden. Beide Anbieter verwenden getrennte Verarbeitungspfade und getrennte Modell-/Verbindungswerte.
 
 Für Ollama muss der lokale Dienst laufen (Standardadresse `http://127.0.0.1:11434`). Die installierten Modelle lassen sich in den Einstellungen über **Installierte Ollama-Modelle laden** abrufen. Alternativ kann ein Modellname direkt eingetragen werden. Die Kontextgröße wird unabhängig von OpenAI eingestellt; Standardwert sind 8.192 Tokens. Der Thinking-Schalter betrifft ausschließlich Ollama.
+
+## Optionale Internetsuche mit Ollama (SearXNG)
+
+LunaGPT kann bei Ollama-Nachrichten optional eine selbst gehostete SearXNG-Suche verwenden. Die Suche ist im Chat standardmäßig ausgeschaltet und wird nur für eine Nachricht ausgeführt, wenn **Internetsuche** aktiviert wird. LunaGPT benötigt dafür keine zusätzlichen Python-Pakete. SearXNG ist ein separater Systemdienst und muss einmalig auf dem Rechner installiert und gestartet werden.
+
+### Festgelegte Adresse und wichtige Hinweise
+
+- SearXNG wird lokal unter `http://127.0.0.1:8888` betrieben. Diese Adresse ist in LunaGPT 1.13.8 bereits voreingestellt.
+- Auf dem hier verwendeten Raspberry Pi ist Port `8080` durch den vorhandenen Dienst `webproxy.service` belegt. Der Prozess `/usr/bin/node /opt/Web_Proxy/proxy.js 8080 2222` gehört zu diesem Web-Proxy. **Diesen Dienst nicht beenden, deaktivieren oder umkonfigurieren.**
+- Port `2222` gehört ebenfalls zum vorhandenen Web-Proxy und bleibt unverändert.
+- Die nachfolgende Anleitung dokumentiert die auf Raspberry Pi 500 / Debian 13 (Trixie, ARM64, Python 3.13) erfolgreich getestete Installation. SearXNG wird aus dem offiziellen Git-Repository installiert.
+- Die Befehle setzen eine Internetverbindung und sudo-Rechte voraus.
+
+### 1. Systempakete installieren
+
+```bash
+sudo apt update
+sudo apt install -y \
+  python3-dev \
+  python3-babel \
+  python3-venv \
+  python-is-python3 \
+  uwsgi \
+  uwsgi-plugin-python3 \
+  git \
+  build-essential \
+  libxslt-dev \
+  zlib1g-dev \
+  libffi-dev \
+  libssl-dev
+```
+
+Hinweis: Auf Debian kann `libxslt-dev` als `libxslt1-dev` aufgelöst werden. Eine Signaturwarnung eines anderen, nicht zu SearXNG gehörenden APT-Repositories verhindert nicht automatisch die Installation, sofern APT die benötigten Debian-Pakete anschließend erfolgreich installiert. Repository-Signaturfehler sollten unabhängig davon separat geprüft werden.
+
+### 2. Systembenutzer und Installationsverzeichnis anlegen
+
+```bash
+if ! id searxng >/dev/null 2>&1; then
+  sudo useradd --system --create-home \
+    --home-dir /usr/local/searxng \
+    --shell /bin/bash searxng
+fi
+
+sudo mkdir -p /usr/local/searxng
+sudo chown -R searxng:searxng /usr/local/searxng
+```
+
+### 3. SearXNG herunterladen und virtuelle Python-Umgebung erstellen
+
+```bash
+sudo -u searxng -H git clone \
+  https://github.com/searxng/searxng \
+  /usr/local/searxng/searxng-src
+
+sudo -u searxng python3 -m venv \
+  /usr/local/searxng/searx-pyenv
+```
+
+**Wichtig zum Arbeitsverzeichnis:** `/usr/local/searxng` ist für den Benutzer `searxng` vorgesehen. Ein normales `cd /usr/local/searxng/searxng-src` als Benutzer `pi` kann deshalb mit „Keine Berechtigung“ scheitern. Für die folgenden Installationsbefehle wird das Wechseln in das Verzeichnis innerhalb einer Shell als Benutzer `searxng` ausgeführt.
+
+### 4. Python-Abhängigkeiten installieren
+
+```bash
+sudo -u searxng /usr/local/searxng/searx-pyenv/bin/pip install --upgrade pip setuptools wheel
+
+sudo -u searxng /usr/local/searxng/searx-pyenv/bin/pip install \
+  pyyaml msgspec typing-extensions pybind11
+
+sudo -u searxng bash -c '
+  cd /usr/local/searxng/searxng-src &&
+  /usr/local/searxng/searx-pyenv/bin/pip install \
+    --use-pep517 --no-build-isolation -e .
+'
+```
+
+Der letzte Befehl muss mit `Successfully installed ... searxng-...` enden. Falls er mit `cd: ... Keine Berechtigung` oder `. is not a valid editable requirement` abbricht, wurde er nicht in der oben gezeigten `sudo -u searxng bash -c`-Shell ausgeführt.
+
+### 5. SearXNG-Konfiguration anlegen
+
+```bash
+sudo mkdir -p /etc/searxng
+sudo cp \
+  /usr/local/searxng/searxng-src/utils/templates/etc/searxng/settings.yml \
+  /etc/searxng/settings.yml
+sudo chown -R searxng:searxng /etc/searxng
+sudo chmod 755 /etc/searxng
+sudo chmod 644 /etc/searxng/settings.yml
+```
+
+Die folgende Anpassung setzt den geheimen Schlüssel neu, bindet SearXNG ausschließlich an `127.0.0.1:8888`, aktiviert JSON neben HTML und deaktiviert den Limiter sowie die Valkey-Verbindung. Dadurch benötigt diese lokale Einzelplatz-Installation keinen separat eingerichteten Valkey-Dienst.
+
+```bash
+sudo python3 - <<'PY'
+from pathlib import Path
+import re
+import secrets
+
+p = Path("/etc/searxng/settings.yml")
+s = p.read_text()
+
+if not re.search(r"(?m)^server:\s*$", s):
+    raise SystemExit("FEHLER: Abschnitt server: nicht gefunden")
+
+s = re.sub(
+    r"(?m)^server:\s*$",
+    'server:\n  port: 8888\n  bind_address: "127.0.0.1"',
+    s,
+    count=1,
+)
+s = re.sub(
+    r"(?m)^  secret_key:.*$",
+    "  secret_key: " + secrets.token_hex(32),
+    s,
+    count=1,
+)
+s = re.sub(r"(?m)^  limiter:.*$", "  limiter: false", s, count=1)
+s = re.sub(r"(?m)^  url: valkey://.*$", "  url: false", s, count=1)
+
+# JSON muss unter search.formats stehen.
+if not re.search(r"(?m)^  formats:\s*$", s):
+    raise SystemExit("FEHLER: search.formats nicht gefunden")
+if not re.search(r"(?m)^    - json\s*$", s):
+    s = re.sub(r"(?m)^(  formats:\s*\n)", r"\1    - json\n", s, count=1)
+
+p.write_text(s)
+PY
+
+sudo chown searxng:searxng /etc/searxng/settings.yml
+```
+
+Danach die wichtigen Werte kontrollieren:
+
+```bash
+sudo grep -n -A8 -B2 -E '^  formats:|^server:|^  port:|^  bind_address:|^  secret_key:|^  limiter:|^  url:' /etc/searxng/settings.yml
+```
+
+Erwartet werden `formats` mit `json` und `html`, `port: 8888`, `bind_address: "127.0.0.1"`, ein nicht leerer `secret_key`, `limiter: false` und unter `valkey` `url: false`.
+
+### 6. SearXNG zunächst manuell testen
+
+```bash
+sudo -u searxng env SEARXNG_SETTINGS_PATH=/etc/searxng/settings.yml \
+  bash -c 'cd /usr/local/searxng/searxng-src && \
+  /usr/local/searxng/searx-pyenv/bin/python -m searx.webapp'
+```
+
+Das Terminal bleibt während dieses Tests geöffnet. In einem zweiten Terminalfenster prüfen:
+
+```bash
+curl -I http://127.0.0.1:8888
+curl "http://127.0.0.1:8888/search?q=Raspberry+Pi&format=json"
+```
+
+Erfolgreich ist der Test, wenn die Startseite `HTTP/1.0 200 OK` liefert und die Suchantwort ein JSON-Objekt mit `query` und `results` enthält. Nach dem Test den manuell gestarteten Prozess im ersten Terminal mit `Strg+C` beenden.
+
+### 7. Systemdienst für den automatischen Start einrichten
+
+```bash
+sudo tee /etc/systemd/system/searxng.service > /dev/null <<'EOF'
+[Unit]
+Description=SearXNG Search Engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=searxng
+Group=searxng
+WorkingDirectory=/usr/local/searxng/searxng-src
+Environment=SEARXNG_SETTINGS_PATH=/etc/searxng/settings.yml
+ExecStart=/usr/local/searxng/searx-pyenv/bin/python -m searx.webapp
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now searxng
+```
+
+Status prüfen:
+
+```bash
+sudo systemctl status searxng --no-pager
+curl -s "http://127.0.0.1:8888/search?q=LunaGPT&format=json" | head -c 1000
+```
+
+`Active: active (running)` bestätigt den laufenden Dienst. `enabled` bestätigt den automatischen Start beim Hochfahren. Die JSON-Suche muss Suchergebnisse zurückgeben. Die Installation wurde mit diesen Tests auf dem oben genannten Raspberry-Pi-System erfolgreich geprüft.
+
+### 8. LunaGPT verwenden
+
+1. LunaGPT starten und **Einstellungen → SearXNG-Serveradresse** öffnen.
+2. Als Adresse `http://127.0.0.1:8888` verwenden. Dies ist bereits der Standardwert.
+3. Einen Chat mit **Ollama (lokal)** öffnen.
+4. Für eine einzelne Nachricht das Kontrollkästchen **Internetsuche** aktivieren und eine Suchfrage senden. Ohne aktiviertes Kontrollkästchen bleibt der normale lokale Ollama-Chat unverändert.
+
+LunaGPT ruft die Suchergebnisse im JSON-Format ab und kann passende Webseiteninhalte ergänzend laden. Die Antwort soll die verwendeten Quellen als vollständige URLs aufführen. SearXNG selbst ist kein Bestandteil des LunaGPT-DEB-Pakets und wird separat verwaltet.
+
+### Fehlerdiagnose und Verwaltung
+
+- **HTTP 426 auf Port 8080:** Auf dem hier beschriebenen System antwortet dort `webproxy.service`, nicht SearXNG. Den Proxy nicht stoppen oder verändern. SearXNG muss auf Port `8888` laufen.
+- **HTTP 400 bei `format=json`:** Prüfen, ob `json` unter `search.formats` in `/etc/searxng/settings.yml` eingetragen ist und der Dienst neu gestartet wurde.
+- **Verbindung zu Port 8888 fehlgeschlagen:** `sudo systemctl status searxng --no-pager` und `sudo journalctl -u searxng -n 80 --no-pager` prüfen.
+- **Einzelne Suchmaschinen melden Fehler:** Das bedeutet nicht zwingend, dass SearXNG insgesamt ausgefallen ist. Entscheidend ist, ob der Dienst aktiv ist und die JSON-Suche Ergebnisse liefert. Im erfolgreichen Funktionstest lieferten unter anderem DuckDuckGo und Google CSE Ergebnisse.
+- **Dienst neu starten:** `sudo systemctl restart searxng`
+- **Dienststatus anzeigen:** `sudo systemctl status searxng --no-pager`
+- **Dienstprotokoll anzeigen:** `sudo journalctl -u searxng -n 80 --no-pager`
+
+SearXNG ist eine lokale Suchschnittstelle. Die Suche selbst greift auf externe Suchmaschinen zu und benötigt daher eine Internetverbindung. Ohne erreichbares SearXNG bleibt der normale lokale Ollama-Chat weiterhin nutzbar; lediglich die optionale Internetsuche steht dann nicht zur Verfügung.
+
 
 ## Timeout im Programmiermodus
 
@@ -227,7 +446,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.13.7_all.deb
+sudo apt install ./lunagpt_1.13.8_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -318,8 +537,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.13.7_all.deb
-dpkg-deb -c dist/lunagpt_1.13.7_all.deb
+dpkg-deb -I dist/lunagpt_1.13.8_all.deb
+dpkg-deb -c dist/lunagpt_1.13.8_all.deb
 ```
 
 ## Projektstruktur

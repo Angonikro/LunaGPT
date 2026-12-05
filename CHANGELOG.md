@@ -1,5 +1,23 @@
 # Änderungsprotokoll
 
+### 1.13.8 - Optionale Internetsuche für Ollama
+- Neues Kontrollkästchen **Internetsuche** direkt neben „Senden“: Die Suche kann für jede Nachricht einzeln aktiviert werden und ist standardmäßig ausgeschaltet. Nach dem Senden wird sie automatisch zurückgesetzt.
+- Anbindung einer selbst gehosteten SearXNG-Instanz mit konfigurierbarer Serveradresse (Standard `http://127.0.0.1:8080`).
+- Ruft bis zu fünf Suchtreffer ab und lädt passende Webseiteninhalte begrenzt nach; Ollama erhält Suchauszüge, Seiteninhalte und Quellen-URLs als Kontext.
+- Ergänzt die Antwortanweisung, Quellen mit vollständigen URLs auszuweisen. Externe Webseiteninhalte werden als nicht vertrauenswürdige Daten gekennzeichnet.
+- Der lokale Ollama-Betrieb und der GPT-/OpenAI-Verarbeitungspfad bleiben ohne aktivierte Suche unverändert.
+- Keine neuen Python-Pakete oder zwingenden Debian-Abhängigkeiten; verwendet werden Python-Standardbibliothek (urllib, json, html.parser). SearXNG wird separat betrieben.
+# Dokumentationsnachtrag zu  – SearXNG auf separatem Port
+- README um die Einrichtung der optionalen Ollama-Internetsuche ergänzt.
+- Dokumentiert, dass auf dem beschriebenen Raspberry Pi `webproxy.service` Port 8080 und 2222 belegt und unverändert bleiben muss.
+- SearXNG wird separat auf `127.0.0.1:8888` vorgesehen; JSON-Ausgabe muss in `settings.yml` aktiviert sein.
+- Testbefehle, LunaGPT-Einstellung und Fehlerdiagnose für HTTP 426/400 ergänzt.
+## Korrektur innerhalb von – SearXNG-Port voreingestellt
+- Die SearXNG-Adresse in den App-Standardeinstellungen und im Einstellungsdialog lautet jetzt `http://127.0.0.1:8888`.
+- Bereits gespeicherte alte Standardadresse `http://127.0.0.1:8080` wird beim Laden der Konfiguration automatisch auf Port `8888` umgestellt.
+- Individuell vom Nutzer eingetragene SearXNG-Adressen bleiben unverändert.
+- README präzisiert: Nach der separaten SearXNG-Einrichtung auf Port 8888 ist keine manuelle Portänderung in LunaGPT nötig.
+
 ### 1.13.7 – Nachtrag 7: Luna-Schrift und Lesbarkeit wiederhergestellt
 - Die Sprecherüberschrift **🐭 Luna** wird wieder deutlich größer und kräftig lila dargestellt.
 - Luna-Antworten erhalten wieder die normale gut lesbare Schriftgröße und die zum hellen bzw. dunklen Design passende Textfarbe.

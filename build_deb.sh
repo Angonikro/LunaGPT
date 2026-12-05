@@ -1,5 +1,5 @@
 #!/bin/sh
-# LunaGPT release line 1.13.7; actual package version comes from lunagpt/version.py.
+# LunaGPT release line 1.13.8; actual package version comes from lunagpt/version.py.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="$ROOT/dist"
@@ -21,6 +21,8 @@ chmod 755 "$STAGE/usr/bin/lunagpt"
 cp "$ROOT/lunagpt/"*.py "$STAGE/usr/share/lunagpt/lunagpt/"
 cp "$ROOT/requirements.txt" "$STAGE/usr/share/lunagpt/requirements.txt"
 cp "$ROOT/BEFEHLSUEBERSICHT_LUNAGPT.txt" "$STAGE/usr/share/doc/lunagpt/BEFEHLSUEBERSICHT_LUNAGPT.txt"
+cp "$ROOT/README.md" "$STAGE/usr/share/doc/lunagpt/README.md"
+cp "$ROOT/CHANGELOG.md" "$STAGE/usr/share/doc/lunagpt/CHANGELOG.md"
 cp "$ROOT/share/applications/lunagpt.desktop" "$STAGE/usr/share/applications/"
 cp "$ROOT/share/icons/hicolor/256x256/apps/lunagpt.svg" "$STAGE/usr/share/icons/hicolor/256x256/apps/"
 dpkg-deb --build --root-owner-group "$STAGE" "$OUT/lunagpt_${VERSION}_all.deb"

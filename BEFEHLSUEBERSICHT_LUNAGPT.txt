@@ -418,3 +418,10 @@ Programming and builds:
 Die englischen Beispiele sind natürliche Formulierungen. Sie sind keine
 garantierte Liste starrer Schlüsselwörter. Erforderliche Freigaben,
 Pfadgrenzen und Sicherheitsprüfungen gelten unabhängig von der Sprache.
+
+
+LunaGPT 1.13.8 – Optionale Ollama-Internetsuche
+- Im Chat das Kontrollkästchen „Internetsuche“ für einzelne Nachrichten aktivieren.
+- SearXNG-Adresse unter Einstellungen → SearXNG-Serveradresse konfigurieren.
+- Standardadresse: http://127.0.0.1:8080 (SearXNG muss separat laufen und JSON-Suche erlauben).
+- Ohne aktiviertes Kontrollkästchen bleibt Ollama vollständig lokal.
