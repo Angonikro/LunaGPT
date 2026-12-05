@@ -1,5 +1,6 @@
-# LunaGPT 1.13.8
-Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
+# LunaGPT 1.13.9
+Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
+LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
 ![LunaGPT](lunagpt1.png)
 
@@ -445,7 +446,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.13.8_all.deb
+sudo apt install ./lunagpt_1.13.9_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -536,8 +537,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.13.8_all.deb
-dpkg-deb -c dist/lunagpt_1.13.8_all.deb
+dpkg-deb -I dist/lunagpt_1.13.9_all.deb
+dpkg-deb -c dist/lunagpt_1.13.9_all.deb
 ```
 
 ## Projektstruktur

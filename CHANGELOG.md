@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+### 1.13.9 - Json Werkzeugbefehl
+- Bessere erkennung der Json Befehle unter Ollama.
+
 ### 1.13.8 - Optionale Internetsuche für Ollama
 - Neues Kontrollkästchen **Internetsuche** direkt neben „Senden“: Die Suche kann für jede Nachricht einzeln aktiviert werden und ist standardmäßig ausgeschaltet. Nach dem Senden wird sie automatisch zurückgesetzt.
 - Anbindung einer selbst gehosteten SearXNG-Instanz mit konfigurierbarer Serveradresse (Standard `http://127.0.0.1:8080`).

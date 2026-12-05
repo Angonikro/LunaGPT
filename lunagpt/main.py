@@ -1787,6 +1787,21 @@ class AgentTools:
             if not self.project_write_enabled:
                 raise ValueError("Änderungen am Projekt sind nicht freigegeben. Der Nutzer muss in LunaGPT zuerst 'KI darf Projektdateien ändern' aktivieren.")
             requested_path=str(args.get("path", "")).strip()
+            # A newly created project folder does not become the active project
+            # root until its build marker AND source file exist. Small local
+            # models sometimes omit the required folder prefix (e.g.
+            # "CMakeLists.txt" instead of "Ampel/CMakeLists.txt"). Correct that
+            # here, at the write boundary, so files cannot accidentally land
+            # beside the requested project folder.
+            pending_name = str(getattr(self, "_pending_project_folder", "") or "").strip()
+            pending_prefix_added_from = None
+            if pending_name and requested_path:
+                requested_rel = Path(requested_path)
+                if (not requested_rel.is_absolute()
+                        and (not requested_rel.parts
+                             or requested_rel.parts[0].casefold() != pending_name.casefold())):
+                    pending_prefix_added_from = requested_path
+                    requested_path = str(Path(pending_name) / requested_rel)
             requested_suffix = Path(requested_path).name.casefold()
             if getattr(self, "requested_project_language", "") == "python":
                 if requested_suffix == "cmakelists.txt" or Path(requested_path).suffix.casefold() in {".cpp", ".cc", ".cxx", ".c++"}:
@@ -1826,6 +1841,12 @@ class AgentTools:
             if normalized_from:
                 result["path_normalized_from"]=normalized_from
                 result["warning"]="Der doppelte Projektordner-Präfix wurde automatisch entfernt. Die Datei wurde direkt im ausgewählten Projektstamm gespeichert. Verwende ab jetzt nur den relativen Pfad ohne Projektordnernamen."
+            if pending_prefix_added_from is not None:
+                result["path_corrected_from"] = pending_prefix_added_from
+                result["warning"] = (
+                    f"Der Projektordner-Präfix '{pending_name}/' wurde automatisch ergänzt. "
+                    f"Die Datei wurde korrekt innerhalb des neuen Projektordners gespeichert: {result['absolute_path']}"
+                )
             return result
         if name == "list_workspace_files":
             if not self.root.exists():
@@ -3126,58 +3147,125 @@ def _ollama_select_tools(latest_user_text, tools, has_attachments=False):
 
 
 def _ollama_text_tool_calls(content, available_tools):
-    """Erkennt JSON-Toolaufrufe im Antworttext, aber nur für freigegebene Tools."""
+    """Erkennt einzelne oder mehrere JSON-Toolaufrufe im Modelltext sicher.
+
+    Qwen2.5-Coder gibt gelegentlich mehrere eigenständige JSON-Objekte in
+    EINEM json-Codeblock aus. json.loads() kann diese Folge nicht lesen;
+    deshalb werden die Objekte mit JSONDecoder.raw_decode() nacheinander
+    dekodiert. Ausgeführt werden ausschließlich freigegebene Tools mit
+    schema-konformen Argumenten.
+    """
     text = str(content or '').strip()
     if not text:
         return []
 
-    # Einige Modelle kapseln den vollständigen JSON-Aufruf in einem Codeblock.
-    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
-    if fenced:
-        text = fenced.group(1).strip()
+    # Bevorzugt ausdrücklich als JSON markierte Codeblöcke. Wenn kein solcher
+    # Block existiert, wird nur der gesamte Inhalt als JSON-Sequenz geprüft.
+    fenced_blocks = []
+    for match in re.finditer(r"```([A-Za-z0-9_-]*)\s*\n?(.*?)```", text, flags=re.DOTALL):
+        language = (match.group(1) or '').casefold()
+        body = match.group(2).strip()
+        if language in ('', 'json', 'javascript', 'js') and body:
+            fenced_blocks.append(body)
+    sources = fenced_blocks or [text]
 
-    try:
-        payload = json.loads(text)
-    except (TypeError, ValueError):
-        return []
-
-    candidates = payload if isinstance(payload, list) else [payload]
-    allowed = {str(item.get('name', '')): item for item in (available_tools or []) if item.get('name')}
+    allowed = {
+        str(item.get('name', '')): item
+        for item in (available_tools or [])
+        if isinstance(item, dict) and item.get('name')
+    }
     normalized = []
-    for candidate in candidates:
-        if not isinstance(candidate, dict):
-            return []
-        name = candidate.get('name') or candidate.get('tool')
-        args = candidate.get('arguments', candidate.get('parameters', {}))
-        if not isinstance(name, str) or name not in allowed or not isinstance(args, dict):
-            return []
+    decoder = json.JSONDecoder()
 
-        schema = (allowed[name].get('parameters') or {})
-        properties = schema.get('properties') or {}
-        required = schema.get('required') or []
-        # Unbekannte oder fehlende Argumente führen zur Ablehnung, nicht zur Ausführung.
-        if any(key not in properties for key in args) or any(key not in args for key in required):
-            return []
-        valid = True
-        for key, value in args.items():
-            expected = (properties.get(key) or {}).get('type')
-            if expected == 'string' and not isinstance(value, str):
-                valid = False
-            elif expected == 'object' and not isinstance(value, dict):
-                valid = False
-            elif expected == 'array' and not isinstance(value, list):
-                valid = False
-            elif expected == 'boolean' and not isinstance(value, bool):
-                valid = False
-            elif expected == 'integer' and (not isinstance(value, int) or isinstance(value, bool)):
-                valid = False
-            elif expected == 'number' and (not isinstance(value, (int, float)) or isinstance(value, bool)):
-                valid = False
-            if not valid:
+    def add_candidate(candidate):
+        if isinstance(candidate, dict) and isinstance(candidate.get('tool_calls'), list):
+            candidates = candidate['tool_calls']
+        elif isinstance(candidate, list):
+            candidates = candidate
+        else:
+            candidates = [candidate]
+        for entry in candidates:
+            if not isinstance(entry, dict):
+                return False
+            # Unterstützt sowohl Qwens {name, arguments}-Form als auch
+            # die übliche Ollama/OpenAI {type,function:{...}}-Form.
+            function = entry.get('function') if isinstance(entry.get('function'), dict) else entry
+            name = function.get('name') or entry.get('tool') or entry.get('name')
+            args = function.get('arguments', function.get('parameters', {}))
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except (TypeError, ValueError):
+                    return False
+            if not isinstance(name, str) or name not in allowed or not isinstance(args, dict):
+                return False
+            schema = allowed[name].get('parameters') or {}
+            properties = schema.get('properties') or {}
+            required = schema.get('required') or []
+            if any(key not in properties for key in args) or any(key not in args for key in required):
+                return False
+            for key, value in args.items():
+                spec = properties.get(key) or {}
+                expected = spec.get('type')
+                if expected == 'string' and not isinstance(value, str):
+                    return False
+                if expected == 'object' and not isinstance(value, dict):
+                    return False
+                if expected == 'array' and not isinstance(value, list):
+                    return False
+                if expected == 'boolean' and not isinstance(value, bool):
+                    return False
+                if expected == 'integer' and (not isinstance(value, int) or isinstance(value, bool)):
+                    return False
+                if expected == 'number' and (not isinstance(value, (int, float)) or isinstance(value, bool)):
+                    return False
+                if 'enum' in spec and value not in spec['enum']:
+                    return False
+                if isinstance(value, str):
+                    if 'minLength' in spec and len(value) < spec['minLength']:
+                        return False
+                    if 'maxLength' in spec and len(value) > spec['maxLength']:
+                        return False
+            normalized.append({"type": "function", "function": {"name": name, "arguments": args}})
+        return True
+
+    for source in sources:
+        source = source.strip()
+        if not source:
+            continue
+        # Erst den normalen Einzelfall versuchen (einschließlich JSON-Array).
+        try:
+            payload = json.loads(source)
+        except (TypeError, ValueError):
+            payload = None
+        if payload is not None:
+            before = len(normalized)
+            if not add_candidate(payload):
+                del normalized[before:]
+            continue
+
+        # Mehrere direkt aufeinanderfolgende JSON-Objekte/Arrays dekodieren.
+        pos = 0
+        parsed_any = False
+        before = len(normalized)
+        while pos < len(source):
+            while pos < len(source) and (source[pos].isspace() or source[pos] == ','):
+                pos += 1
+            if pos >= len(source):
                 break
-        if not valid:
-            return []
-        normalized.append({"type": "function", "function": {"name": name, "arguments": args}})
+            try:
+                candidate, next_pos = decoder.raw_decode(source, pos)
+            except json.JSONDecodeError:
+                parsed_any = False
+                break
+            if not add_candidate(candidate):
+                parsed_any = False
+                break
+            parsed_any = True
+            pos = next_pos
+        if not parsed_any or source[pos:].strip() if pos < len(source) else not parsed_any:
+            del normalized[before:]
+
     return normalized
 
 
