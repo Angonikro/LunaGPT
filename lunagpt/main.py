@@ -8,7 +8,7 @@ except ImportError:
     pty = None
 from pathlib import Path
 from datetime import datetime
-from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QUrl, QDir, QSettings, QFileSystemWatcher, QProcess, QProcessEnvironment, QSocketNotifier
+from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QUrl, QDir, QSettings, QFileSystemWatcher, QProcess, QProcessEnvironment, QSocketNotifier, QObject, QEvent
 from PySide6.QtGui import (QFont, QAction, QPixmap, QImage, QTextCursor, QDesktopServices, QSyntaxHighlighter, QTextCharFormat, QColor, QPainter, QTextFormat, QTextDocument)
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QListWidget, QListWidgetItem, QTextBrowser, QTextEdit, QPushButton, QLabel, QLineEdit,
@@ -305,6 +305,141 @@ UI_TRANSLATIONS.update({
     "Pollinations kann ausgelastet sein; dann wird AI Horde verwendet.": "Pollinations may be busy; AI Horde will be used as fallback.",
     "Größere Auflösungen hängen von der Verfügbarkeit des jeweiligen Dienstes ab.": "Larger resolutions depend on the availability of each provider.",
     "Bildgröße:": "Image size:",
+})
+
+
+# Ergänzungen für die vollständige englische Oberfläche (Version 1.14.0).
+UI_TRANSLATIONS.update({
+    'KI-Anbieter': 'AI provider',
+    'Installierte Ollama-Modelle laden': 'Load installed Ollama models',
+    'NoThink aktivieren (Thinking deaktivieren)': 'Enable NoThink (disable thinking)',
+    'Ollama-Serveradresse': 'Ollama server address',
+    'Ollama-Modell': 'Ollama model',
+    'Ollama-Kontextgröße': 'Ollama context size',
+    'Timeout im Programmiermodus': 'Programming mode timeout',
+    'Zeitlimit für KI-Anfragen und ausgeführte Programmierbefehle. Die Einstellung wird dauerhaft gespeichert.': 'Time limit for AI requests and executed programming commands. This setting is saved permanently.',
+    'Systemstandard': 'System default',
+    'Systemstandard (Mikrofonliste wird geladen)': 'System default (loading microphone list)',
+    'Ollama nicht erreichbar': 'Ollama is unreachable',
+    'Erkennung läuft …': 'Detection in progress …',
+    'Programm nicht gefunden. Bitte installiere es mit: sudo apt install espeak-ng alsa-utils': 'Program not found. Please install it with: sudo apt install espeak-ng alsa-utils',
+    'Bitte warten': 'Please wait',
+    'Eine Audio-Erkennung oder ein Soundtest läuft noch. Bitte warte kurz.': 'Audio detection or a sound test is still running. Please wait a moment.',
+    'Automatisch · AI Horde zuerst, Pollinations als Ausweichdienst': 'Automatic · AI Horde first, Pollinations as fallback',
+    'Größere Auflösungen hängen von der Verfügbarkeit des jeweiligen Dienstes ab.': 'Larger resolutions depend on the availability of the respective service.',
+    'Aktives Projekt: wird erkannt …': 'Active project: detecting …',
+    'Python-Syntax prüfen, C++ kompilieren oder CMake-Projekt bauen.': 'Check Python syntax, compile C++, or build a CMake project.',
+    'Build-Ausgabe, Programm-Ausgabe und Fehlermeldungen erscheinen hier.': 'Build output, program output, and error messages appear here.',
+    'Aktives Projekt: kein Projektordner ausgewählt': 'Active project: no project folder selected',
+    'Aktives Projekt: ': 'Active project: ',
+    'Kein eindeutiges CMake-Projekt gefunden. Wähle eine Datei im Projektordner aus.': 'No unambiguous CMake project found. Select a file in the project folder.',
+    'Der Build-Ordner muss innerhalb des CMake-Projektordners liegen.': 'The build directory must be inside the CMake project folder.',
+    'CMake-Dateien (*.cmake);;Alle Dateien (*)': 'CMake files (*.cmake);;All files (*)',
+    'Haltepunkt vorgemerkt: ': 'Breakpoint queued: ',
+    'Bitte zuerst eine C++-Datei öffnen.': 'Please open a C++ file first.',
+    'C++-Bibliotheken werden gesucht …': 'Searching for C++ libraries …',
+    'Bibliotheken konnten nicht geladen werden': 'Could not load libraries',
+    'Noch nicht gebaut': 'Not built yet',
+    'Ausführung gesperrt': 'Execution is locked',
+    'Bitte zuerst das laufende Programm stoppen.': 'Please stop the running program first.',
+    'Bitte speichere die aktuelle Datei vor dem Build.': 'Please save the current file before building.',
+    'Keine Quelldatei': 'No source file',
+    'Bitte eine Python- oder C++-Quelldatei öffnen oder ein CMake-Projekt mit CMakeLists.txt wählen.': 'Open a Python or C++ source file, or select a CMake project with CMakeLists.txt.',
+    'Nicht unterstützt': 'Not supported',
+    'C++-Build konnte nicht vorbereitet werden': 'Could not prepare C++ build',
+    'Bitte speichere die aktuelle Datei vor dem Start.': 'Please save the current file before running.',
+    'Bitte speichere die aktuelle Datei vor dem Debuggen.': 'Please save the current file before debugging.',
+    'C++-Debugger': 'C++ debugger',
+    'GDB-Debugging ist für ein gebautes C++-Programm vorgesehen.': 'GDB debugging is intended for a built C++ program.',
+    'Sicherungen werden im Hintergrund gesucht …': 'Searching for backups in the background …',
+    'Sicherung wird gelesen …': 'Reading backup …',
+    'Sicherung wird mit dem Original verglichen …': 'Comparing backup with original …',
+    'Eine Sicherungsaufgabe läuft noch. Bitte warte kurz.': 'A backup task is still running. Please wait a moment.',
+    'Suche läuft …': 'Searching …',
+    'Suche fehlgeschlagen: ': 'Search failed: ',
+    'Bitte warte, bis die laufende Suche abgeschlossen ist.': 'Please wait until the current search has finished.',
+    'Gedächtnis nicht lesbar': 'Memory could not be read',
+    'Datenbankfehler': 'Database error',
+    'Das Gesprächsgedächtnis wird noch geladen. Bitte schließe das Fenster nach Abschluss.': 'Chat memory is still loading. Please close the window when it has finished.',
+    'Nur aktivieren, wenn Luna auf ausdrücklichen Auftrag Dateien im ausgewählten Projekt ändern darf. Vorhandene Dateien werden vor dem Überschreiben gesichert.': 'Enable only if Luna is allowed to modify files in the selected project on your explicit instruction. Existing files are backed up before being overwritten.',
+    'Bilder kostenlos und anonym mit AI Horde oder Pollinations erzeugen.': 'Generate images for free and anonymously with AI Horde or Pollinations.',
+    '⏹ Denken abbrechen': '⏹ Cancel thinking',
+    'Beim Erstellen des Projektmanager-Fensters ist ein Fehler aufgetreten:': 'An error occurred while creating the project manager window:',
+    'Die Gedächtnisverwaltung kann geschlossen werden, sobald der laufende Datenbankvorgang abgeschlossen ist.': 'The memory manager can be closed once the current database operation has finished.',
+    'Hintergrundaufgabe läuft': 'Background task running',
+    'Dieses globale Gedächtnis ist chatübergreifend. Wichtige Projektinformationen und dauerhafte Vorgaben bleiben auch erhalten, wenn du den ursprünglichen Chat löschst. Passende Einträge werden automatisch bei relevanten Anfragen berücksichtigt.': 'This global memory is shared across chats. Important project information and lasting instructions remain available even if you delete the original chat. Relevant entries are automatically considered when appropriate.',
+    'Globales Gedächtnis nicht lesbar': 'Global memory could not be read',
+    'Sicherung erstellt': 'Backup created',
+    ' Einträge wurden im globalen Gedächtnis gesichert.\n\n': ' entries were backed up from global memory.\n\n',
+    'Sicherung fehlgeschlagen': 'Backup failed',
+    'Wiederherstellung fehlgeschlagen': 'Restore failed',
+    'Gedächtnis wiederherstellen': 'Restore memory',
+    'Gedächtnis sichern': 'Back up memory',
+    'Sicherung wiederherstellen': 'Restore backup',
+    'Wiederherstellung abgeschlossen': 'Restore completed',
+    ' Einträge importiert, ': ' entries imported, ',
+    ' übersprungen (ungültig oder bereits vorhanden).': ' skipped (invalid or already present).',
+    '＋ Eintrag hinzufügen': '＋ Add entry',
+    '✎ Ausgewählten bearbeiten': '✎ Edit selected',
+    'Ausgewählten löschen': 'Delete selected',
+    '📤 Gedächtnis sichern …': '📤 Back up memory …',
+    '📥 Sicherung wiederherstellen …': '📥 Restore backup …',
+    'Speichern fehlgeschlagen': 'Save failed',
+    'Eintrag bearbeiten': 'Edit entry',
+    'Der ausgewählte Gedächtniseintrag ist nicht mehr vorhanden.': 'The selected memory entry no longer exists.',
+    'Titel:': 'Title:',
+    'Notiz / Wissen:': 'Note / knowledge:',
+    'Titel und Inhalt dürfen nicht leer sein.': 'Title and content must not be empty.',
+    'Der Titel darf höchstens 200 Zeichen und der Inhalt höchstens 20.000 Zeichen lang sein.': 'The title may contain no more than 200 characters and the content no more than 20,000 characters.',
+    'Gedächtniseintrag aktualisiert.': 'Memory entry updated.',
+    'Aktualisieren fehlgeschlagen': 'Update failed',
+    'Chatliste konnte nicht geladen werden: ': 'Could not load chat list: ',
+    'Suchfundstelle wird geöffnet …': 'Opening search result …',
+    'Fundstelle konnte nicht geöffnet werden': 'Could not open search result',
+    'Suche': 'Search',
+    'Fundstelle geöffnet': 'Search result opened',
+    'Chats und Gedächtnis werden exportiert …': 'Exporting chats and memory …',
+    'Chats werden importiert …': 'Importing chats …',
+    'Umbenennen fehlgeschlagen': 'Rename failed',
+    'Archivieren fehlgeschlagen': 'Archiving failed',
+    'Anhänge werden im Hintergrund eingelesen …': 'Reading attachments in the background …',
+    'Dateien nicht lesbar': 'Files could not be read',
+    'Neuer Chat wird angelegt …': 'Creating new chat …',
+    'Chat konnte nicht angelegt werden': 'Could not create chat',
+    'Neuer Chat bereit': 'New chat ready',
+    'Chatverlauf konnte nicht geladen werden: ': 'Could not load chat history: ',
+    'Chatverlauf wird angezeigt …': 'Displaying chat history …',
+    'Nachricht wird gespeichert …': 'Saving message …',
+    'Nachricht konnte nicht gespeichert werden': 'Could not save message',
+    'Die Nachricht konnte nicht in der Datenbank gespeichert werden. Dein Entwurf wurde wiederhergestellt.': 'The message could not be saved to the database. Your draft has been restored.',
+    'Gedächtnis wird durchsucht …': 'Searching memory …',
+    'Neuer Projektordner diesem Chat zugeordnet': 'New project folder assigned to this chat',
+    'Antwort wird gespeichert …': 'Saving response …',
+    'Antwort konnte nicht gespeichert werden': 'Could not save response',
+    'Die KI-Antwort liegt vor, konnte aber nicht dauerhaft gespeichert werden.': 'The AI response is available but could not be saved permanently.',
+    'Verbindungsfehler': 'Connection error',
+    'Hintergrundaufgabe läuft noch – bitte nach Abschluss erneut schließen.': 'A background task is still running – please close again when it has finished.',
+    'LunaGPT führt noch eine Hintergrundaufgabe aus. Die Oberfläche bleibt bedienbar. Bitte warte kurz und schließe LunaGPT danach erneut.': 'LunaGPT is still running a background task. The interface remains usable. Please wait a moment and then close LunaGPT again.',
+    'Chat wird archiviert …': 'Archiving chat …',
+    'LunaGPT wird vorbereitet': 'Preparing LunaGPT',
+    'Datenbank wird geprüft und vorbereitet …\nBitte einen Moment Geduld.': 'Checking and preparing database …\nPlease wait a moment.',
+    'Die LunaGPT-Datenbank konnte nicht vorbereitet werden.': 'The LunaGPT database could not be prepared.',
+    'Markierten Text kopieren': 'Copy selected text',
+    'Alles markieren': 'Select all',
+    'Chat endgültig löschen': 'Delete chat permanently',
+    'Diesen Chat samt Nachrichten endgültig löschen?': 'Permanently delete this chat and all its messages?',
+    'Eintrag unvollständig': 'Incomplete entry',
+    'Bitte Titel und Inhalt ausfüllen.': 'Please fill in title and content.',
+    'Diesen Eintrag dauerhaft löschen?': 'Permanently delete this entry?',
+})
+
+UI_TRANSLATIONS.update({
+    'Automatisch · AI Horde zuerst, Pollinations als Ausweichdienst': 'Automatic · AI Horde first, Pollinations as fallback',
+    'Größere Auflösungen hängen von der Verfügbarkeit des jeweiligen Dienstes ab.': 'Larger resolutions depend on the availability of the respective service.',
+    'Löschen fehlgeschlagen': 'Delete failed',
+    'Die Nachricht konnte nicht in der Datenbank gespeichert werden. Dein Entwurf wurde wiederhergestellt.': 'The message could not be saved to the database. Your draft has been restored.',
+    'Die KI-Antwort liegt vor, konnte aber nicht dauerhaft gespeichert werden.': 'The AI response is available but could not be saved permanently.',
+    'Die LunaGPT-Datenbank konnte nicht vorbereitet werden.': 'The LunaGPT database could not be prepared.',
 })
 
 def tr(text):
@@ -4404,6 +4539,62 @@ class AuthWorker(QThread):
             save_config(updated)
             self.done.emit(updated)
         except Exception as e: self.failed.emit(str(e))
+
+
+class LocalizedTextContextMenus(QObject):
+    """Einheitliche, sprachabhängige Kontextmenüs für alle Texteingabefelder."""
+    def eventFilter(self, watched, event):
+        if event.type() != QEvent.ContextMenu:
+            return False
+        # QAbstractScrollArea (QPlainTextEdit/QTextEdit) leitet Rechtsklicks
+        # an sein internes viewport()-Widget weiter. Deshalb den Elternbaum
+        # bis zum eigentlichen Texteingabefeld hochlaufen.
+        target = watched
+        while target is not None and not isinstance(target, (QLineEdit, QTextEdit, QPlainTextEdit, QTextBrowser)):
+            target = target.parentWidget() if hasattr(target, "parentWidget") else None
+        if target is None:
+            return False
+        if target.contextMenuPolicy() == Qt.CustomContextMenu:
+            return False
+        self._show_menu(target, event.globalPos())
+        event.accept()
+        return True
+
+    def _show_menu(self, widget, global_pos):
+        menu = QMenu(widget)
+        is_line = isinstance(widget, QLineEdit)
+        read_only = widget.isReadOnly()
+        if is_line:
+            has_selection = widget.hasSelectedText()
+            has_text = bool(widget.text())
+            can_undo = widget.isUndoAvailable()
+            can_redo = widget.isRedoAvailable()
+            can_paste = widget.isEnabled() and not read_only and widget.hasFocus() and QApplication.clipboard().mimeData().hasText()
+        else:
+            has_selection = widget.textCursor().hasSelection()
+            has_text = bool(widget.toPlainText())
+            can_undo = widget.document().isUndoAvailable()
+            can_redo = widget.document().isRedoAvailable()
+            can_paste = widget.canPaste() and not read_only
+
+        undo = menu.addAction(tr("Rückgängig")); undo.setEnabled(not read_only and can_undo)
+        redo = menu.addAction(tr("Wiederholen")); redo.setEnabled(not read_only and can_redo)
+        menu.addSeparator()
+        cut = menu.addAction(tr("Ausschneiden")); cut.setEnabled(not read_only and has_selection)
+        copy = menu.addAction(tr("Kopieren")); copy.setEnabled(has_selection)
+        paste = menu.addAction(tr("Einfügen")); paste.setEnabled(can_paste)
+        menu.addSeparator()
+        select = menu.addAction(tr("Alles auswählen")); select.setEnabled(has_text)
+        chosen = menu.exec(global_pos)
+        if chosen == undo: widget.undo()
+        elif chosen == redo: widget.redo()
+        elif chosen == cut: widget.cut()
+        elif chosen == copy: widget.copy()
+        elif chosen == paste: widget.paste()
+        elif chosen == select: widget.selectAll()
+        elif chosen == copy: widget.copy()
+        elif chosen == paste: widget.paste()
+        elif chosen == select: widget.selectAll()
 
 class SettingsDialog(QDialog):
     def __init__(self, config, parent=None):
@@ -9801,6 +9992,8 @@ def shutil_which(cmd):
 def main():
     global UI_LANGUAGE
     app=QApplication(sys.argv); app.setApplicationName(APP_NAME); app.setFont(QFont("Noto Sans",10))
+    localized_context_menus = LocalizedTextContextMenus(app)
+    app.installEventFilter(localized_context_menus)
     UI_LANGUAGE = load_config().get("language", "de")
     startup=QDialog()
     startup.setWindowTitle(tr("LunaGPT wird vorbereitet"))

@@ -1,12 +1,22 @@
 # Änderungsprotokoll
 
+### 1.14.0 – Vollständige Übersetzungs- und Kontextmenü-Reparatur
+- Einheitliche, sprachabhängige Kontextmenüs für QLineEdit, QTextEdit, QPlainTextEdit und QTextBrowser ergänzt. Die Menüs verwenden die aktuell gewählte Oberflächensprache und berücksichtigen Schreibschutz, Auswahl, Rückgängig/Wiederholen und Zwischenablage.
+- Die vorhandenen individuell gestalteten Kontextmenüs bleiben erhalten und verwenden weiterhin die zentrale Übersetzungsfunktion.
+- Fehlende englische Übersetzungen in Einstellungen, Ollama-Konfiguration, Programmiermodus, Build-/Debug-Bereich, Sicherungsverwaltung, Chat-Suche, Gesprächsgedächtnis und globalem Gedächtnis ergänzt.
+- Dialogtitel, Schaltflächen, Statusmeldungen und Fehlertexte der Gedächtnisverwaltung sowie weitere Hintergrundmeldungen ergänzt.
+- Versionsdefinition, README und Debian-Metadaten auf 1.14.0 aktualisiert.
+# Nachbesserung der Rechtsklick-Menüs
+- Fehler beim Abfangen von Rechtsklicks in mehrzeiligen Qt-Textfeldern behoben: Qt sendet deren Kontextmenü-Ereignisse an das interne Viewport-Widget. Der Ereignisfilter löst dieses Widget nun korrekt zum zugehörigen Texteingabefeld auf.
+- Das gilt insbesondere für die Dialoge „Wissen hinzufügen“ und „Eintrag bearbeiten“ im globalen Gedächtnis.
+- Kopieren, Einfügen und Alles auswählen im zentralen Kontextmenü vollständig verdrahtet.
+
 ### 1.13.10 – Nutzer-/KI-Perspektive im Gedächtnis korrigiert
 - Systemanweisungen im allgemeinen Modus und im Programmiermodus präzisieren die Rollen von Nutzer und LunaGPT.
 - Selbstbezogene Fragen des Nutzers wie „Wie heiße ich?“, „Was mache ich gerne?“ und „Was sind meine Hobbys?“ werden als Fragen über den Nutzer verstanden und anhand der verfügbaren gespeicherten Nutzererinnerungen beantwortet.
 - Fragen an LunaGPT wie „Wie heißt du?“ oder „Was machst du gerne?“ bleiben davon getrennt.
 - Auch der Verarbeitungspfad mit bereitgestelltem Gedächtniskontext erhält dieselbe verbindliche Perspektivregel.
 - README und Debian-Paketmetadaten auf Version 1.13.10 aktualisiert.
-
 
 ### 1.13.9 - Json Werkzeugbefehl
 - Bessere erkennung der Json Befehle unter Ollama.
