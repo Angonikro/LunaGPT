@@ -1,4 +1,4 @@
-# LunaGPT 1.14.0
+# LunaGPT 1.14.1
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -52,6 +52,9 @@ Tastenkürzel: `Strg+N` neuer Chat, `Strg+F` globale Suche, `Strg+T` Design wech
 - Zusätzlich besitzt jeder Chat ein eigenes **Gesprächsgedächtnis** für den aktuellen Gesprächskontext. Beide Ebenen speichern und rufen passende Informationen automatisch ab. 
 - Beim Löschen eines Chats werden dessen Nachrichten und Chat-Erinnerungen gelöscht; globale Einträge bleiben erhalten. Globale Einträge zeigen ihren ursprünglichen Chat- oder Projektbezug als Herkunftshinweis. 
 - Beide Gedächtnisse lassen sich getrennt verwalten. Es gibt keine künstliche Obergrenze für gespeicherte Erinnerungen; die Auswahl für den KI-Kontext bleibt auf bis zu 30 passende Einträge je Gedächtnisebene begrenzt.
+- Im Dialog **Gesprächsgedächtnis** steht der Button **Nach Global verschieben** zur Verfügung. Er überträgt den aktuell ausgewählten Eintrag nach Bestätigung in das chatübergreifende globale Gedächtnis.
+- Die Übertragung prüft exakte Duplikate anhand von Titel und Inhalt. Bereits global vorhandene identische Einträge werden nicht doppelt angelegt; der ausgewählte Chat-Eintrag wird trotzdem entfernt.
+- Speichern und Entfernen erfolgen gemeinsam in einer SQLite-Transaktion. Bei einem Fehler wird zurückgerollt, sodass der Chat-Eintrag nicht verloren geht. Die Chat-Nachrichten selbst bleiben unverändert.
 - Jede unterschiedliche Erinnerung bleibt ein eigener Eintrag. Ähnliche Titel oder Themen führen nicht zum Überschreiben oder Zusammenführen; nur exakt identische Wiederholungen desselben Eintrags werden erkannt.
 - Eine Chat-Erinnerung darf nach erfolgreicher globaler Speicherung nur dann aus dem Gesprächsgedächtnis entfernt werden, wenn ihr Inhalt exakt identisch mit dem global gespeicherten Inhalt ist. Der Chatverlauf bleibt unverändert.
 - Die Suche und Relevanzbewertung im globalen und chatbezogenen Gedächtnis läuft in einem Hintergrundthread, damit umfangreiche Gedächtnisse die Oberfläche nicht blockieren.
@@ -447,7 +450,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.14.0_all.deb
+sudo apt install ./lunagpt_1.14.1_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -538,8 +541,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.14.0_all.deb
-dpkg-deb -c dist/lunagpt_1.14.0_all.deb
+dpkg-deb -I dist/lunagpt_1.14.1_all.deb
+dpkg-deb -c dist/lunagpt_1.14.1_all.deb
 ```
 
 ## Projektstruktur

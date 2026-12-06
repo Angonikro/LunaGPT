@@ -108,6 +108,16 @@ UI_TRANSLATIONS.update({
     "Bitte mindestens zwei Zeichen eingeben.": "Please enter at least two characters.",
     "Gesprächsgedächtnis": "Conversation memory",
     "LunaGPT speichert wichtige Erinnerungen in diesem Chat automatisch. Hier kannst du sie ansehen, bearbeiten oder löschen.": "LunaGPT automatically saves important memories in this chat. You can view, edit or delete them here.",
+    "Nach Global verschieben": "Move to global",
+    "Verschiebt den ausgewählten Eintrag in das chatübergreifende globale Gedächtnis und entfernt ihn anschließend aus diesem Chat.": "Moves the selected entry to shared global memory and then removes it from this chat.",
+    "Eintrag auswählen": "Select an entry",
+    "Bitte wähle zuerst einen Eintrag aus, der verschoben werden soll.": "Please select an entry to move first.",
+    "Nach Global verschieben": "Move to global",
+    "Der ausgewählte Eintrag wird in das globale Gedächtnis übernommen und danach aus diesem Chat entfernt. Fortfahren?": "The selected entry will be moved to global memory and then removed from this chat. Continue?",
+    "Bereits global vorhanden": "Already in global memory",
+    "Der Eintrag war bereits identisch im globalen Gedächtnis vorhanden. Der Chat-Eintrag wurde entfernt.": "An identical entry was already present in global memory. The chat entry was removed.",
+    "Verschoben": "Moved",
+    "Der Eintrag wurde erfolgreich in das globale Gedächtnis verschoben.": "The entry was successfully moved to global memory.",
     "Kurzer Titel": "Short title",
     "Wichtige Information, Entscheidung oder Rahmenbedingung …": "Important information, decision or constraint …",
     "Titel": "Title",
@@ -7744,6 +7754,8 @@ class ChatMemoryDialog(QDialog):
         form.addRow(tr("Titel"),self.title); form.addRow(tr("Inhalt"),self.content); layout.addLayout(form)
         row=QHBoxLayout(); add=QPushButton(tr("Eintrag speichern")); add.clicked.connect(self.save_item); row.addWidget(add)
         load=QPushButton(tr("Ausgewählten bearbeiten")); load.clicked.connect(self.load_item); row.addWidget(load)
+        move=QPushButton(tr("Nach Global verschieben")); move.setToolTip(tr("Verschiebt den ausgewählten Eintrag in das chatübergreifende globale Gedächtnis und entfernt ihn anschließend aus diesem Chat."))
+        move.clicked.connect(self.move_to_global); row.addWidget(move)
         delete=QPushButton(tr("Löschen")); delete.clicked.connect(self.delete_item); row.addWidget(delete)
         close=QPushButton(tr("Schließen")); close.clicked.connect(self.accept); row.addWidget(close); layout.addLayout(row)
         self.refresh()
@@ -7816,6 +7828,68 @@ class ChatMemoryDialog(QDialog):
         if row:
             self.editing_id=result.get("tag")
             self.title.setText(row[0][0]); self.content.setPlainText(row[0][1])
+    def move_to_global(self):
+        item=self.items.currentItem()
+        if not item:
+            QMessageBox.information(self,tr("Eintrag auswählen"),tr("Bitte wähle zuerst einen Eintrag aus, der verschoben werden soll."))
+            return
+        ident=item.data(Qt.UserRole)
+        if frage_de(self,tr("Nach Global verschieben"),
+                    tr("Der ausgewählte Eintrag wird in das globale Gedächtnis übernommen und danach aus diesem Chat entfernt. Fortfahren?"),
+                    QMessageBox.Yes|QMessageBox.No) != QMessageBox.Yes:
+            return
+
+        def transfer():
+            con=sqlite3.connect(DB,timeout=30)
+            try:
+                con.execute("PRAGMA busy_timeout=30000")
+                con.execute("BEGIN IMMEDIATE")
+                row=con.execute(
+                    "SELECT title,content FROM chat_memory WHERE id=? AND chat_id=?",
+                    (ident,self.chat_id)).fetchone()
+                if not row:
+                    raise ValueError("Der ausgewählte Gedächtniseintrag ist nicht mehr vorhanden.")
+                title,content=row
+                chat=con.execute("SELECT title FROM chats WHERE id=?",(self.chat_id,)).fetchone()
+                origin_title=chat[0] if chat else None
+                duplicate=con.execute(
+                    "SELECT id FROM knowledge WHERE title=? AND content=? LIMIT 1",
+                    (title,content)).fetchone()
+                if not duplicate:
+                    con.execute(
+                        "INSERT INTO knowledge(title,content,created,origin_chat_title) VALUES(?,?,?,?)",
+                        (title,content,datetime.now().astimezone().isoformat(),origin_title))
+                deleted=con.execute(
+                    "DELETE FROM chat_memory WHERE id=? AND chat_id=?",(ident,self.chat_id)).rowcount
+                if deleted != 1:
+                    raise RuntimeError("Der Chat-Eintrag konnte nicht sicher entfernt werden. Es wurde nichts übernommen.")
+                con.commit()
+                return {"duplicate":bool(duplicate),"title":title}
+            except Exception:
+                con.rollback()
+                raise
+            finally:
+                con.close()
+
+        self._set_busy(True)
+        self._move_worker=FunctionWorker(transfer,parent=self)
+        self._move_worker.done.connect(self._move_to_global_done)
+        self._move_worker.failed.connect(self._write_failed)
+        self._move_worker.start()
+
+    def _move_to_global_done(self,result):
+        self._set_busy(False)
+        self.editing_id=None
+        self.title.clear()
+        self.content.clear()
+        self.refresh()
+        if result.get("duplicate"):
+            QMessageBox.information(self,tr("Bereits global vorhanden"),
+                tr("Der Eintrag war bereits identisch im globalen Gedächtnis vorhanden. Der Chat-Eintrag wurde entfernt."))
+        else:
+            QMessageBox.information(self,tr("Verschoben"),
+                tr("Der Eintrag wurde erfolgreich in das globale Gedächtnis verschoben."))
+
     def delete_item(self):
         item=self.items.currentItem()
         if not item:return

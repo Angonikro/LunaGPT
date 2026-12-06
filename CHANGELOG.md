@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+### 1.14.1 – Chat-Gedächtnis nach Global verschieben
+- Im Dialog **Gesprächsgedächtnis** den Button **Nach Global verschieben** ergänzt; verschoben wird der aktuell ausgewählte Eintrag.
+- Vor der Übertragung erscheint eine Sicherheitsabfrage. Ohne Bestätigung bleibt der Eintrag unverändert im Chat-Gedächtnis.
+- Die Übertragung speichert Titel und Inhalt im globalen Gedächtnis und entfernt anschließend genau den ausgewählten Chat-Eintrag.
+- Exakt identische globale Einträge werden erkannt und nicht doppelt angelegt; der ausgewählte Chat-Eintrag wird in diesem Fall nach erfolgreicher Prüfung ebenfalls entfernt.
+- Speichern und Entfernen erfolgen innerhalb einer SQLite-Transaktion. Bei Fehlern wird die Transaktion zurückgerollt.
+- Die Funktion ist in der deutschen und englischen Oberfläche beschriftet.
+
 ### 1.14.0 – Vollständige Übersetzungs- und Kontextmenü-Reparatur
 - Einheitliche, sprachabhängige Kontextmenüs für QLineEdit, QTextEdit, QPlainTextEdit und QTextBrowser ergänzt. Die Menüs verwenden die aktuell gewählte Oberflächensprache und berücksichtigen Schreibschutz, Auswahl, Rückgängig/Wiederholen und Zwischenablage.
 - Die vorhandenen individuell gestalteten Kontextmenüs bleiben erhalten und verwenden weiterhin die zentrale Übersetzungsfunktion.
