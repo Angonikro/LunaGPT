@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+### 1.14.2 – Vorrang für Global Memory und Chat Memory bei Ollama
+- Ollama prüft passende Einträge aus dem globalen Gedächtnis und dem aktuellen Chat-Gedächtnis ausdrücklich vor allgemeinem Modellwissen.
+- Gespeicherte Nutzerangaben, bestätigte Projektentscheidungen, funktionierende technische Lösungen und dauerhafte Präferenzen werden bei Antworten und Arbeitsschritten vorrangig berücksichtigt.
+- Global Memory gilt chatübergreifend; Chat Memory ergänzt den aktuellen Gesprächskontext und laufende Aufgaben.
+- Eine ausdrücklich neuere Nutzerkorrektur hat Vorrang vor älteren Einträgen. Nicht eindeutig lösbare Widersprüche führen zu einer Rückfrage statt zu einer erfundenen Auflösung.
+- System- und Sicherheitsregeln bleiben übergeordnet; gespeicherte Inhalte setzen keine Sicherheitsgrenzen und ersetzen keine erforderlichen Freigaben.
+- Dieselbe Prioritätsregel gilt im Ollama-Allgemeinmodus und im Ollama-Programmiermodus.
+
 ### 1.14.1 – Chat-Gedächtnis nach Global verschieben
 - Im Dialog **Gesprächsgedächtnis** den Button **Nach Global verschieben** ergänzt; verschoben wird der aktuell ausgewählte Eintrag.
 - Vor der Übertragung erscheint eine Sicherheitsabfrage. Ohne Bestätigung bleibt der Eintrag unverändert im Chat-Gedächtnis.

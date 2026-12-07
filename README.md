@@ -1,4 +1,4 @@
-# LunaGPT 1.14.1
+# LunaGPT 1.14.2
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -16,6 +16,7 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 - Anmeldung über Ollama möglich.
 - Lokale Chat-Historie und Datei-Anhänge
 - Hybride lokale Gedächtnissuche für Global Memory und Chat Memory: direkte Stichworttreffer werden mit Synonym- und Wortstammerweiterung kombiniert und nach Relevanz bewertet.
+- Ollama-Gedächtnispriorität: passende Einträge aus Global Memory und Chat Memory werden vor allgemeinem Modellwissen geprüft und bei Antworten sowie Projektentscheidungen vorrangig berücksichtigt.
 - Eindeutige Nutzer-/KI-Perspektive bei Gedächtnisfragen: Fragen wie „Wie heiße ich?“ oder „Was mache ich gerne?“ beziehen sich auf den Nutzer und werden anhand seiner gespeicherten Erinnerungen beantwortet; Fragen nach LunaGPTs eigenen Angaben werden davon getrennt.
 - Die Gedächtnissuche arbeitet lokal ohne Cloud-Dienst, zusätzliche Python-Pakete oder Modell-Downloads.
 - Neue Nutzer- und KI-Nachrichten werden im laufenden Chat schrittweise ergänzt; der vorhandene Chatverlauf wird beim Senden einer Nachricht nicht vollständig neu aufgebaut.
@@ -68,6 +69,28 @@ Tastenkürzel: `Strg+N` neuer Chat, `Strg+F` globale Suche, `Strg+T` Design wech
 - Suchen, Lesen, Vergleichen und Wiederherstellen von Projektsicherungen sowie Sicherung/Wiederherstellung des globalen Gedächtnisses laufen im Hintergrund.
 - Die Ergebnisse werden erst nach Abschluss über Qt-Signale an die Oberfläche übergeben; Widgets werden ausschließlich im GUI-Thread verändert.
 - **Projektänderungen vergleichen:** Der Projektmanager kann den aktuellen Editorinhalt mit der gespeicherten Datei vergleichen und zeigt einen Unified-Diff, bevor Änderungen gespeichert werden.
+
+### Vorrang gespeicherter Erinnerungen bei Ollama / Saved-memory priority in Ollama
+
+**Deutsch**
+
+Ollama prüft vor jeder Antwort die bereitgestellten Einträge aus dem globalen Gedächtnis und dem Gedächtnis des aktuellen Chats. Passende, gespeicherte Nutzerangaben, bestätigte Projektentscheidungen, funktionierende technische Lösungen und dauerhafte Präferenzen haben Vorrang vor allgemeinem Modellwissen, Vermutungen und Standardannahmen.
+
+- **Globales Gedächtnis:** gilt chatübergreifend für bestätigte dauerhafte Informationen und Entscheidungen.
+- **Chat-Gedächtnis:** ergänzt diese Informationen um den aktuellen Gesprächskontext und laufende Aufgaben.
+- Eine ausdrücklich neuere und klare Korrektur des Nutzers aktualisiert ältere Erinnerungen. Bei nicht eindeutig auflösbaren Widersprüchen soll Ollama nachfragen, statt zu raten.
+- Allgemeines Modellwissen darf gespeicherte Nutzerfakten und bestätigte Projektentscheidungen nicht stillschweigend ersetzen.
+- System- und Sicherheitsregeln bleiben vorrangig; gespeicherte Inhalte umgehen keine Sicherheitsgrenzen oder erforderlichen Nutzerfreigaben.
+
+**English**
+
+Before answering, Ollama checks the supplied entries from Global Memory and the current chat's Chat Memory. Relevant saved user facts, confirmed project decisions, working technical solutions and lasting preferences take precedence over general model knowledge, guesses and default assumptions.
+
+- **Global Memory:** applies across chats to confirmed lasting information and decisions.
+- **Chat Memory:** adds the current conversation context and ongoing tasks.
+- A clear, explicitly newer user correction updates older memories. If a conflict cannot be resolved reliably, Ollama should ask instead of guessing.
+- General model knowledge must not silently replace saved user facts or confirmed project decisions.
+- System and safety rules remain higher priority; saved content does not bypass safety boundaries or required user approval.
 
 ## Optionale Internetsuche für Ollama
 - Im Chat kann die **Internetsuche** für eine einzelne Nachricht über das Kontrollkästchen neben „Senden“ eingeschaltet werden. Standardmäßig ist sie ausgeschaltet und wird nach dem Senden wieder deaktiviert.
@@ -450,7 +473,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.14.1_all.deb
+sudo apt install ./lunagpt_1.14.2_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -535,14 +558,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.14.0_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.14.2_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.14.1_all.deb
-dpkg-deb -c dist/lunagpt_1.14.1_all.deb
+dpkg-deb -I dist/lunagpt_1.14.2_all.deb
+dpkg-deb -c dist/lunagpt_1.14.2_all.deb
 ```
 
 ## Projektstruktur
