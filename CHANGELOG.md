@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+### 1.14.3 – Chatdarstellung und Markdown-Listen getrennt
+- Die HTML-Darstellung einzelner Chatnachrichten wird an Nachrichtengrenzen zuverlässig abgeschlossen.
+- Nummerierte Markdown-Listen einer Nachricht werden nicht mehr in die folgende Nutzer- oder KI-Nachricht fortgesetzt.
+- Die Trennung gilt auch beim schrittweisen Ergänzen neuer Nachrichten während des laufenden Chats.
+- Vorhandene Markdown-Formatierungen innerhalb einer Nachricht bleiben erhalten.
+
 ### 1.14.2 – Vorrang für Global Memory und Chat Memory bei Ollama
 - Ollama prüft passende Einträge aus dem globalen Gedächtnis und dem aktuellen Chat-Gedächtnis ausdrücklich vor allgemeinem Modellwissen.
 - Gespeicherte Nutzerangaben, bestätigte Projektentscheidungen, funktionierende technische Lösungen und dauerhafte Präferenzen werden bei Antworten und Arbeitsschritten vorrangig berücksichtigt.

@@ -9455,7 +9455,20 @@ class MainWindow(QMainWindow):
         return "#e8eaf0" if self.dark_theme else "#202532"
 
     def _insert_transcript_message(self, cursor, role, content, created=None):
-        """Fügt Sprecher, Zeitstempel und Nachricht mit gut lesbarer Formatierung ein."""
+        """Fügt eine Nachricht als eigenen, von vorherigen Listen getrennten Block ein."""
+        # QTextCursor.insertHtml() kann eine am Nachrichtenende offene QTextList
+        # über die nächste insertBlock()-Operation hinweg fortsetzen. Dadurch
+        # wurden Sprecherzeilen und nachfolgende Nachrichten z.B. als Punkte 5,
+        # 6, 7 usw. einer vorherigen nummerierten Liste dargestellt. Den letzten
+        # Listenblock vor dem nächsten Nachrichtenkopf ausdrücklich aus der
+        # Liste lösen; der bisherige Nachrichteninhalt bleibt dabei erhalten.
+        try:
+            previous_list = cursor.currentList()
+            if previous_list is not None:
+                previous_list.remove(cursor.block())
+        except (AttributeError, RuntimeError, TypeError):
+            # Die Trennung darf den Chataufbau bei Qt-Sonderfällen nicht stoppen.
+            pass
         if self.transcript.document().characterCount() > 1:
             cursor.insertBlock()
         if role == "assistant":
@@ -9846,6 +9859,12 @@ class MainWindow(QMainWindow):
             self._ollama_stream_created = datetime.now().astimezone().isoformat(timespec="seconds")
             cursor = self.transcript.textCursor()
             cursor.movePosition(QTextCursor.End)
+            try:
+                previous_list = cursor.currentList()
+                if previous_list is not None:
+                    previous_list.remove(cursor.block())
+            except (AttributeError, RuntimeError, TypeError):
+                pass
             if self.transcript.document().characterCount() > 1:
                 cursor.insertBlock()
             cursor.insertHtml('<span style="font-size:16px;font-weight:700;color:#b7a6ff">🐭 Luna</span>')
