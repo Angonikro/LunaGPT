@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+### 1.14.4 – Linksbündige Chatnachrichten nach Markdown-Listen
+- Nachrichtenköpfe und Zeitstempel beginnen nach jeder vorherigen Nachricht mit einem neutralen, linksbündigen Absatzformat.
+- Listen-Einzüge und Listenformatierungen aus nummerierten oder ungeordneten Markdown-Listen werden nicht mehr in nachfolgende Chatnachrichten übernommen.
+- Die Markdown-Formatierung innerhalb der jeweiligen Nachricht bleibt erhalten.
+
 ### 1.14.3 – Chatdarstellung und Markdown-Listen getrennt
 - Die HTML-Darstellung einzelner Chatnachrichten wird an Nachrichtengrenzen zuverlässig abgeschlossen.
 - Nummerierte Markdown-Listen einer Nachricht werden nicht mehr in die folgende Nutzer- oder KI-Nachricht fortgesetzt.

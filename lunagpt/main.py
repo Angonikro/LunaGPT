@@ -9,7 +9,7 @@ except ImportError:
 from pathlib import Path
 from datetime import datetime
 from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QUrl, QDir, QSettings, QFileSystemWatcher, QProcess, QProcessEnvironment, QSocketNotifier, QObject, QEvent
-from PySide6.QtGui import (QFont, QAction, QPixmap, QImage, QTextCursor, QDesktopServices, QSyntaxHighlighter, QTextCharFormat, QColor, QPainter, QTextFormat, QTextDocument)
+from PySide6.QtGui import (QFont, QAction, QPixmap, QImage, QTextCursor, QDesktopServices, QSyntaxHighlighter, QTextCharFormat, QColor, QPainter, QTextFormat, QTextDocument, QTextBlockFormat)
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QListWidget, QListWidgetItem, QTextBrowser, QTextEdit, QPushButton, QLabel, QLineEdit,
     QFileDialog, QMessageBox, QComboBox, QCheckBox, QSplitter, QInputDialog, QDialog,
@@ -9462,6 +9462,17 @@ class MainWindow(QMainWindow):
         # 6, 7 usw. einer vorherigen nummerierten Liste dargestellt. Den letzten
         # Listenblock vor dem nächsten Nachrichtenkopf ausdrücklich aus der
         # Liste lösen; der bisherige Nachrichteninhalt bleibt dabei erhalten.
+        # Jeder Nachrichtenkopf beginnt mit einem vollständig neutralen
+        # Absatzformat. QTextEdit übernimmt sonst nach Markdown-Listen (ol/ul)
+        # unter Umständen Einzug und Listenformatierung in nachfolgende Blöcke.
+        neutral_block = QTextBlockFormat()
+        neutral_block.setAlignment(Qt.AlignLeft)
+        neutral_block.setIndent(0)
+        neutral_block.setTextIndent(0)
+        neutral_block.setLeftMargin(0)
+        neutral_block.setRightMargin(0)
+        neutral_block.setTopMargin(0)
+        neutral_block.setBottomMargin(0)
         try:
             previous_list = cursor.currentList()
             if previous_list is not None:
@@ -9470,15 +9481,17 @@ class MainWindow(QMainWindow):
             # Die Trennung darf den Chataufbau bei Qt-Sonderfällen nicht stoppen.
             pass
         if self.transcript.document().characterCount() > 1:
-            cursor.insertBlock()
+            cursor.insertBlock(neutral_block)
+        else:
+            cursor.setBlockFormat(neutral_block)
         if role == "assistant":
             cursor.insertHtml('<span style="font-size:16px;font-weight:700;color:#b7a6ff">🐭 Luna</span>')
         else:
             cursor.insertHtml('<span style="font-size:15px;font-weight:700;color:#85c7ff">Du</span>')
-        cursor.insertBlock()
+        cursor.insertBlock(neutral_block)
         stamp = self._format_message_timestamp(created)
         cursor.insertHtml('<span style="color:#888888;font-size:10px">' + stamp + '</span>')
-        cursor.insertBlock()
+        cursor.insertBlock(neutral_block)
         body_color = self._transcript_body_color()
         body_html = self._transcript_markdown_html(content)
         cursor.insertHtml('<div style="font-size:14px;color:' + body_color + '">' + body_html + '</div>')

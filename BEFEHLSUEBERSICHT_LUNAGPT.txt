@@ -1,6 +1,6 @@
 LUNAGPT – GEDÄCHTNISBEFEHLE
 Befehlsübersicht für Anwender und die LunaGPT-Community
-Version 1.13.5 – Stand: Dezember 2026
+Version 1.14.4 – Stand: Dezember 2026
 
 WICHTIG
 LunaGPT unterscheidet zwei Speicherbereiche:
