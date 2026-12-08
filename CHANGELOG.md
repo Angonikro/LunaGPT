@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+### 1.14.5 – Korrekte Trennung von Nutzerfrage und Webrecherche bei Ollama Onlinesuche
+- Die Originalfrage wird unverändert als letzte Nutzernachricht an Ollama übergeben.
+- SearXNG-Ergebnisse werden ausschließlich dem finalen Systemkontext als gekennzeichnetes Quellenmaterial hinzugefügt.
+- Recherchetexte können dadurch nicht mehr die Nutzerfrage, Intent-Erkennung oder Gedächtnis-/Werkzeugauswahl verfälschen.
+- Die Rechercheanweisung fordert die Beantwortung der konkreten Originalfrage, Quellenprüfung und vollständige Quellen-URLs.
+
+
 ### 1.14.4 – Linksbündige Chatnachrichten nach Markdown-Listen
 - Nachrichtenköpfe und Zeitstempel beginnen nach jeder vorherigen Nachricht mit einem neutralen, linksbündigen Absatzformat.
 - Listen-Einzüge und Listenformatierungen aus nummerierten oder ungeordneten Markdown-Listen werden nicht mehr in nachfolgende Chatnachrichten übernommen.
