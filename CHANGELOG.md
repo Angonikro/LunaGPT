@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## Version 1.14.6
+
+- Ollama-Anweisung für gespeicherte Witze verschärft: Witze müssen wortgetreu und unverändert wiedergegeben werden; keine Umformulierung, Neuinterpretation, Ausschmückung, Kürzung oder Ergänzung.
+- Schnelle GPT-/Ollama-Umschaltung direkt in der Chat-Kopfzeile. Installierte Ollama-Modelle können dort ausgewählt und aktualisiert geladen werden.
+- Zusätzlich ist ein Button dazu gekommen um alle Modelle über keep_alive=0 aus dem Speicher zu entladen. Der Ollama-Dienst selbst bleibt aktiv.
+
 ### 1.14.5 – Korrekte Trennung von Nutzerfrage und Webrecherche bei Ollama Onlinesuche
 - Die Originalfrage wird unverändert als letzte Nutzernachricht an Ollama übergeben.
 - SearXNG-Ergebnisse werden ausschließlich dem finalen Systemkontext als gekennzeichnetes Quellenmaterial hinzugefügt.
@@ -710,3 +716,4 @@
 - Dateiwerkzeuge können angehängte Originaldateien unverändert in den Arbeitsbereich kopieren.
 - ZIP- und DEB-Archive werden mit Pfad-, Mengen- und Größenprüfungen extrahiert.
 - Datenbank-Fix und Streaming-Responses-API bleiben erhalten.
+

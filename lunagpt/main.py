@@ -28,6 +28,36 @@ UI_TRANSLATIONS = {
     'C++-Programm wurde noch nicht gebaut. Bitte zuerst Bauen wählen.': 'C++ program has not been built yet. Please choose Build first.',
 'LunaGPT – Einstellungen': 'LunaGPT – Settings', 'sk-… (bleibt lokal auf diesem Rechner)': 'sk-… (stays on this computer)', 'Schlüssel anzeigen': 'Show key', 'Antworten automatisch vorlesen': 'Read answers aloud automatically', 'Sprachmodule neu erkennen': 'Detect voice modules again', 'OpenAI-API-Schlüssel': 'OpenAI API key', 'Der Schlüssel wird lokal mit Dateirechten 600 gespeichert.': 'The key is stored locally with file permissions 600.', 'Modell': 'Model', 'Stimme': 'Voice', 'Sprechtempo': 'Speaking rate', 'Tonhöhe': 'Pitch', 'Sprachlautstärke': 'Speech volume', 'Soundkarte für Luna': 'Audio output for Luna', '🔊 Testton / Stimme testen': '🔊 Test tone / voice', 'Wählt das ALSA-Ausgabegerät für Lunas Sprachausgabe.': "Selects the ALSA output device for Luna's speech.", 'Die Liste wird aus den installierten eSpeak-NG- und MBROLA-Stimmen ermittelt.': 'The list is populated from installed eSpeak NG and MBROLA voices.', 'Mikrofon für Spracheingabe': 'Microphone for voice input', 'Die Auswahl wird gespeichert. Der Spracheingabe-Knopf startet die Aufnahme direkt.': 'The selection is saved. The voice input button starts recording directly.', 'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Sprachmodule': 'Voice modules', 'Erkennung abgeschlossen.  Stimmen gefunden. Nicht jede gelistete Stimme ist automatisch abspielbar; nutze zum Prüfen den Soundtest.': 'Detection complete. Found  voices. Not every listed voice is necessarily playable; use the sound test to check.', 'Teste Audio …': 'Testing audio …', 'Der Audiotest wurde erfolgreich abgespielt.': 'The audio test played successfully.', 'Soundtest': 'Sound test', 'Soundtest fehlgeschlagen': 'Sound test failed', 'Programm nicht gefunden: \n\nBitte installiere es mit: sudo apt install espeak-ng alsa-utils': 'Program not found:\n\nPlease install it with: sudo apt install espeak-ng alsa-utils', 'LunaGPT – Kostenlose Online-Bildgenerierung': 'LunaGPT – Free online image generation', 'Beschreibe das Bild, das kostenlos online erzeugt werden soll:': 'Describe the image to generate online for free:', 'Zum Beispiel: Ein rotes Haus auf einer grünen Wiese, sonniger Tag, digitale Malerei': 'For example: a red house on a green meadow, sunny day, digital painting', 'Bildgröße:': 'Image size:', 'AI Horde · anonym und kostenlos · 256 × 256 Pixel\nKein kostenpflichtiger Ersatzdienst. Bilder werden nicht automatisch gespeichert.': 'AI Horde · anonymous and free · 256 × 256 pixels\nNo paid replacement service. Images are not saved automatically.', 'Hier erscheint das erzeugte Bild.': 'The generated image will appear here.', 'Bereit · Verstrichene Zeit: 00:00': 'Ready · Elapsed time: 00:00', '🎨 Bild erzeugen': '🎨 Generate image', 'Bild speichern unter …': 'Save image as …', 'Schließen': 'Close', 'Rückgängig': 'Undo', 'Wiederholen': 'Redo', 'Ausschneiden': 'Cut', 'Kopieren': 'Copy', 'Einfügen': 'Paste', 'Alles auswählen': 'Select all', 'Löschen': 'Delete', 'AI Horde · anonym und kostenlos ·  ×  Pixel\nKein kostenpflichtiger Ersatzdienst. Bilder werden nicht automatisch gespeichert.': 'AI Horde · anonymous and free ·  ×  pixels\nNo paid replacement service. Images are not saved automatically.', 'Bild wird online erzeugt … · Verstrichene Zeit: : min': 'Generating image online … · Elapsed time: : min', 'Bildbeschreibung fehlt': 'Image description missing', 'Bitte gib zuerst eine Beschreibung ein.': 'Please enter a description first.', 'Bild wird online erzeugt … · Verstrichene Zeit: 00:00 min': 'Generating image online … · Elapsed time: 00:00 min', 'Bild wird erzeugt …': 'Generating image …', 'Die Bilderzeugung ist fehlgeschlagen.': 'Image generation failed.', 'Fehler beim Bildgenerator · Verstrichene Zeit: ': 'Image generator error · Elapsed time: ', 'Bildgenerierung fehlgeschlagen': 'Image generation failed', 'Das Bild konnte nicht angezeigt werden.': 'The image could not be displayed.', 'Fertig · Verstrichene Zeit: \nNicht dauerhaft gespeichert. Bei Bedarf auf ‚Bild speichern unter …‘ klicken.': 'Done · Elapsed time: \nNot saved permanently. Click ‘Save image as …’ if needed.', 'Bild wird noch erzeugt': 'Image is still being generated', 'Bitte warte, bis die laufende Bilderzeugung abgeschlossen ist.': 'Please wait until the current image generation has finished.', 'Bild manuell gespeichert: ': 'Image saved manually: ', 'Speichern fehlgeschlagen': 'Save failed', 'LunaGPT – lokaler Projektmanager': 'LunaGPT – Local project manager', 'Neue Datei': 'New file', 'Neuer Ordner': 'New folder', 'Im Dateimanager öffnen': 'Open in file manager', 'Datei auswählen, um sie anzuzeigen': 'Select a file to view it', 'Textdateien können hier angezeigt und bearbeitet werden.': 'Text files can be viewed and edited here.', 'Änderungen speichern': 'Save changes', 'Neu laden': 'Reload', 'Die Datei liegt außerhalb des ausgewählten Projektordners.': 'The file is outside the selected project folder.', 'Zugriff verweigert': 'Access denied', 'Datei zu groß': 'File too large', 'Dateien über 2 MB werden im Editor nicht geöffnet. Du kannst sie im Dateimanager öffnen.': 'Files larger than 2 MB are not opened in the editor. You can open them in the file manager.', 'Neue Dateien dürfen nur innerhalb des ausgewählten Projektordners erstellt werden.': 'New files can only be created inside the selected project folder.', 'Ungültiger Pfad': 'Invalid path', 'Datei konnte nicht erstellt werden': 'Could not create file', 'Bitte einen einfachen Ordnernamen ohne Pfadangaben verwenden.': 'Please use a simple folder name without path components.', 'Ungültiger Name': 'Invalid name', 'Ein Ordner oder eine Datei mit diesem Namen existiert bereits.': 'A folder or file with this name already exists.', 'Ordner vorhanden': 'Folder already exists', 'Ordner konnte nicht erstellt werden': 'Could not create folder', 'Gespeichert': 'Saved', 'LunaGPT – Sicherungsverwaltung': 'LunaGPT – Backup manager', 'Geschützte Projektsicherungen. Wähle links eine Sicherung aus, um Inhalt und Unterschiede zum aktuellen Stand zu sehen.': 'Protected project backups. Select a backup on the left to view its contents and differences from the current state.', 'Sicherung auswählen': 'Select a backup', 'Inhalt der Sicherung bzw. Vergleich erscheint hier.': 'Backup contents or comparison will appear here.', 'Aktualisieren': 'Refresh', 'Mit Original vergleichen': 'Compare with original', 'Wiederherstellen …': 'Restore …', 'Keine Sicherungen gefunden.': 'No backups found.', 'Sicherungen konnten nicht geladen werden': 'Could not load backups', '<b>Sicherung:</b> <br><b>Datei:</b> <br><b>Größe:</b>  Byte': '<b>Backup:</b> <br><b>File:</b> <br><b>Size:</b> bytes', 'Sicherung nicht lesbar': 'Backup cannot be read', '<b>Sicherung:</b> <br><b>Datei:</b> <br><b>Vergleich:</b> ': '<b>Backup:</b> <br><b>File:</b> <br><b>Comparison:</b> ', 'Vergleich fehlgeschlagen': 'Comparison failed', 'Aktiviere zuerst „KI darf Projektdateien ändern“.': 'First enable “AI may modify project files”.', 'Schreibzugriff fehlt': 'Write access not enabled', 'Wiederherstellung erfolgreich': 'Restore successful', 'Datei wiederhergestellt: \n\nQuelle: \nZusätzliche Sicherung des vorherigen Stands:\n\n\nDie Sicherheitskopie wurde vor dem Zurückspielen geprüft.': 'File restored: \n\nSource: \nAdditional backup of the previous state:\n\n\nThe backup was checked before restoration.', 'Wiederherstellung fehlgeschlagen': 'Restore failed', 'LunaGPT – dein KI-Client': 'LunaGPT – your AI client', '🐭 LunaGPT': '🐭 LunaGPT', '＋  Neuer Chat': '＋  New chat', '🗃  Archivierte Chats anzeigen': '🗃  Show archived chats', '💬  Neue Chats anzeigen': '💬  Show new chats', 'Mit ChatGPT anmelden': 'Sign in with ChatGPT', 'Mit deinem ChatGPT-Konto anmelden; Google kann im Browser ausgewählt werden.': 'Sign in with your ChatGPT account; Google can be selected in the browser.', '🌐  Globales Gedächtnis': '🌐  Global memory', '📤  Chats exportieren': '📤  Export chats', '📂  Arbeitsbereich öffnen': '📂  Open workspace', 'Aktueller Speicherort für KI-erstellte Dateien': 'Current location for AI-generated files', 'Speicherort ändern …': 'Change location …', '📁  Projektordner wählen …': '📁  Choose project folder …', '🗂  Projektmanager öffnen': '🗂  Open project manager', '🛡  Sicherungen verwalten': '🛡  Manage backups', 'KI darf Projektdateien lesen': 'AI may read project files', 'KI darf Projektdateien ändern': 'AI may modify project files', 'Nur aktivieren, wenn Luna auf ausdrücklichen Auftrag Dateien im ausgewählten Projekt ändern darf. Vorhandene Dateien werden gesichert.': 'Enable only if Luna is allowed to modify files in the selected project on your explicit instruction. Existing files are backed up.', 'KI darf Build-Befehle ausführen': 'AI may run build commands', 'Erlaubt Luna ausdrücklich angeforderte Buildskripte sowie begrenzte Paket- und ZIP-Prüfungen im aktuell ausgewählten Projektordner. Nur für vertrauenswürdige Projekte aktivieren.': 'Allows Luna to run explicitly requested build scripts and limited package and ZIP checks in the currently selected project folder. Enable only for trusted projects.', '📥  Chats importieren': '📥  Import chats', '☀  Helles Design': '☀  Light theme', '⚙  Einstellungen': '⚙  Settings', 'Bereit': 'Ready', 'Wie kann ich helfen?': 'How can I help?', 'Modus': 'Mode', 'Websuche': 'Web search', 'Nutzt die Websuche der OpenAI API; kann zusätzliche API-Kosten verursachen.': 'Uses OpenAI API web search; may incur additional API costs.', '❔': '❔', 'Hilfe & Schritt-für-Schritt-Anleitung': 'Help & step-by-step guide', 'Installierte Programmversion': 'Installed application version', '🐭  Luna überlegt': '🐭  Luna is thinking', 'Keine Anhänge': 'No attachments', 'Schreibe Luna eine Nachricht …  (Enter = Senden, Umschalt+Enter = neue Zeile)': 'Write a message to Luna …  (Enter = send, Shift+Enter = new line)', '＋ Datei/Bild': '＋ File/image', '🎙 Spracheingabe': '🎙 Voice input', '🔊 Vorlesen': '🔊 Read aloud', '⏹ Vorlesen beenden': '⏹ Stop reading', 'Senden  ➤': 'Send  ➤', 'LunaGPT – Hilfe & Schritt-für-Schritt-Anleitung': 'LunaGPT – Help & step-by-step guide', 'Speicherort geändert': 'Location changed', 'Kein Projektordner ausgewählt': 'No project folder selected', 'Bitte zuerst einen gültigen Projektordner auswählen.': 'Please select a valid project folder first.', 'Kein Projektordner': 'No project folder', 'Lesezugriff fehlt': 'Read access not enabled', 'Globales Gedächtnis': 'Global memory', 'Speichere Hinweise, Projektnotizen oder bevorzugte Anweisungen. Passende Einträge werden bei jeder Anfrage als Kontext mitgesendet.': 'Save hints, project notes or preferred instructions. Relevant entries are included as context with every request.', 'Ausgewählten löschen': 'Delete selected', '＋ Eintrag hinzufügen': '＋ Add entry', '✓ ChatGPT abmelden': '✓ Sign out of ChatGPT', 'Lokale ChatGPT-Anmeldedaten entfernen': 'Remove local ChatGPT sign-in data', 'ChatGPT angemeldet: ': 'ChatGPT signed in: ', 'Konto verbunden': 'Account connected', 'API-Schlüssel eingerichtet': 'API key configured', 'Nicht verbunden – anmelden oder API-Schlüssel eintragen': 'Not connected – sign in or enter an API key', 'ChatGPT abmelden': 'Sign out of ChatGPT', 'Möchtest du die ChatGPT-Anmeldedaten auf diesem Rechner entfernen?': 'Do you want to remove the ChatGPT sign-in data from this computer?', 'Abgemeldet': 'Signed out', 'Die lokal gespeicherten ChatGPT-Tokens wurden entfernt. Die Client-Registrierung bleibt für eine spätere Anmeldung erhalten.': 'The locally stored ChatGPT tokens were removed. The client registration remains available for a future sign-in.', 'Browser-Anmeldung wird vorbereitet …': 'Preparing browser sign-in …', 'ChatGPT verbunden': 'ChatGPT connected', 'LunaGPT ist mit  verbunden. Unterstützte Anfragen verwenden jetzt den autorisierten ChatGPT-Tarif.': 'LunaGPT is connected to . Supported requests now use the authorized ChatGPT plan.', 'ChatGPT-Anmeldung fehlgeschlagen': 'ChatGPT sign-in failed', 'Export abgeschlossen': 'Export complete', 'Chats und  Gedächtniseinträge wurden exportiert.': ' chats and  knowledge entries were exported.', 'Export fehlgeschlagen': 'Export failed', 'Import abgeschlossen': 'Import complete', 'Chats und  Gedächtniseinträge importiert.': ' chats and  knowledge entries imported.', 'Import fehlgeschlagen': 'Import failed', 'Die Datei konnte nicht importiert werden.\n\n': 'The file could not be imported.\n\n', 'Umbenennen': 'Rename', 'Chat endgültig löschen': 'Permanently delete chat', 'Markierten Text kopieren': 'Copy selected text', 'Alles markieren': 'Select all text', 'Datei nicht lesbar': 'File cannot be read', 'Datei(en) angehängt': 'file(s) attached', 'Dateien oder Bilder anhängen': 'Attach files or images', 'Öffnen': 'Open', 'Bitte erst einen neuen Chat öffnen.': 'Please open a new chat first.', 'Kein Chat': 'No chat', 'Luna denkt …': 'Luna is thinking …', 'Antwort erhalten': 'Response received', 'Antwort im ursprünglichen Chat gespeichert': 'Response saved in the original chat', 'Fehler': 'Error', 'OpenAI-Verbindungsfehler': 'OpenAI connection error', 'Prüfe Schlüssel, Modellzugriff, API-Guthaben und Internetverbindung.': 'Check your key, model access, API balance and internet connection.', 'Sprachausgabe beendet': 'Speech playback stopped', 'Es gibt noch keine Antwort zum Vorlesen.': 'There is no answer to read aloud yet.', 'Vorlesen': 'Read aloud', 'Spracheingabe: Mikrofon wird vorbereitet …': 'Voice input: preparing microphone …', 'Spracheingabe fertig': 'Voice input complete', 'Für die Spracheingabe fehlt SpeechRecognition.\n\nInstallation für den System-Python unter Debian:\npython3 -m pip install --user --break-system-packages SpeechRecognition\nsudo apt install python3-pyaudio alsa-utils': 'SpeechRecognition is missing for voice input.\n\nInstall for the system Python on Debian:\npython3 -m pip install --user --break-system-packages SpeechRecognition\nsudo apt install python3-pyaudio alsa-utils', 'Spracheingabe': 'Voice input', 'Mikrofon nicht verfügbar': 'Microphone unavailable', 'Das gespeicherte Mikrofon ist nicht mehr vorhanden.': 'The saved microphone is no longer available.', 'Innerhalb von 8 Sekunden wurde keine Sprache erkannt. Bitte erneut versuchen.': 'No speech was detected within 8 seconds. Please try again.', 'Die Aufnahme war möglich, aber der Online-Dienst konnte die Sprache nicht erkennen. Bitte deutlicher oder näher am Mikrofon sprechen.': 'Recording worked, but the online service could not recognize the speech. Please speak more clearly or closer to the microphone.', 'Spracheingabe – Internetdienst nicht erreichbar': 'Voice input – online service unavailable', 'Google Speech Recognition konnte nicht erreicht werden. Prüfe die Internetverbindung.': 'Google Speech Recognition could not be reached. Check your internet connection.', 'Spracheingabe fehlgeschlagen': 'Voice input failed', 'Neuer Chat': 'New chat', 'Allgemein': 'General', 'Programmiermodus': 'Coding mode', 'Deutsch': 'German', 'Englisch': 'English', 'Sprache der Benutzeroberfläche': 'Interface language', 'Ja': 'Yes', 'Nein': 'No', 'Übernehmen': 'Apply', 'Verwerfen': 'Discard', 'Erneut versuchen': 'Retry', 'Datei': 'File', 'Chat': 'Chat', 'Du': 'You', 'Aktueller Chat:': 'Current chat:', 'Projektordner: ': 'Project folder: ', 'Sicherung:': 'Backup:', 'Datei:': 'File:', 'Größe:': 'Size:', 'Wissen hinzufügen': 'Add knowledge', 'Titel:': 'Title:', 'Notiz / Wissen:': 'Note / knowledge:', 'Mikrofon': 'Microphone', 'Willkommen bei LunaGPT': 'Welcome to LunaGPT', 'Diese Anleitung führt dich vom ersten Chat bis zur Arbeit an einem eigenen Softwareprojekt. Du kannst sie jederzeit über': 'This guide takes you from your first chat to working on your own software project. You can reopen it at any time using', '❔-Schaltfläche oben rechts': 'the ❔ button in the upper right', '1. LunaGPT zum ersten Mal starten': '1. Starting LunaGPT for the first time', 'Starte LunaGPT über das Anwendungsmenü oder mit dem Terminalbefehl': 'Start LunaGPT from the application menu or with the terminal command', 'Klicke links auf': 'Click on the left', 'Der Browser öffnet den Anmeldevorgang. Melde dich dort mit deinem Konto an und kehre anschließend zu LunaGPT zurück.': 'The browser will open the sign-in process. Sign in with your account and then return to LunaGPT.', 'Wenn LunaGPT nach einem API-Schlüssel oder einer weiteren Einrichtung fragt, folge den Hinweisen im jeweiligen Dialog. ChatGPT-Anmeldung und API-Zugang sind unterschiedliche Zugangswege.': 'If LunaGPT asks for an API key or additional setup, follow the instructions in the dialog. ChatGPT sign-in and API access are two different access methods.', 'Über': 'Using', 'kannst du die verfügbaren Programmoptionen anpassen.': 'to adjust the available application options.', '2. Einen normalen Chat führen': '2. Having a regular chat', 'Schreibe deine Frage unten in das Eingabefeld. Mit': 'Write your question in the input field below. Use', 'sendest du die Nachricht; mit': 'to send the message; use', 'fügst du einen Zeilenumbruch ein.': 'to insert a line break.', 'kannst du Dateien oder Bilder an eine Nachricht anhängen. Prüfe vor dem Senden, ob der richtige Anhang angezeigt wird.': 'to attach files or images to a message. Check that the correct attachment is shown before sending.', 'kannst du – sofern dein verwendeter Zugang dies unterstützt – eine Websuche für die Anfrage aktivieren.': 'to enable web search for the request, if your access method supports it.', 'eignet sich für Alltagsfragen.': 'is suitable for everyday questions.', 'ist für Programmieraufgaben und technische Analysen gedacht.': 'is intended for programming tasks and technical analysis.', 'kannst du eine Nachricht diktieren. Dafür müssen Mikrofon und optionale Spracherkennungs-Abhängigkeiten eingerichtet sein.': 'lets you dictate a message. A microphone and the optional speech-recognition dependencies must be set up.', 'liest die letzte Antwort vor;': 'reads the last answer aloud;', 'stoppt die Wiedergabe.': 'stops playback.', 'Deine Chats erscheinen links in der Chatliste. Über das Kontextmenü eines Chats stehen weitere Chat-Aktionen zur Verfügung. Archivierte Chats erreichst du über': 'Your chats appear in the list on the left. The chat context menu provides additional actions. You can access archived chats using', 'Chats lassen sich über das Menü „Datei“ importieren und exportieren.': 'You can also export and import chats using the buttons.', '3. Den Arbeitsbereich für erzeugte Dateien verstehen': '3. Understanding the workspace for generated files', 'Der Arbeitsbereich ist der Speicherort für Dateien, die LunaGPT im Rahmen deiner Chats erstellt.': 'The workspace is where LunaGPT stores files it creates during your chats.', 'öffnest du den Ordner des aktuellen Chats im Dateimanager.': "opens the current chat's folder in the file manager.", 'kannst du den übergeordneten Speicherort anpassen.': 'lets you change the parent location.', 'Jeder Chat erhält einen eigenen Unterordner. Bereits erstellte Dateien werden beim Ändern des Speicherorts nicht automatisch verschoben.': 'Each chat gets its own subfolder. Existing files are not moved automatically when you change the location.', 'Hinweis:': 'Note:', 'Der Arbeitsbereich für neu erzeugte Chat-Dateien ist nicht dasselbe wie ein ausgewählter Projektordner. Für die Analyse und Bearbeitung eines bestehenden Softwareprojekts verwendest du die folgenden Schritte.': 'The workspace for newly generated chat files is not the same as a selected project folder. Use the following steps to analyze and edit an existing software project.', '4. Ein eigenes Projekt beginnen – Schritt für Schritt': '4. Starting your own project – step by step', 'Projekt auswählen:': 'Select a project:', 'Wähle zuerst den Projektordner aus, in dem sich die Dateien befinden.': 'First select the project folder containing the files.', 'Freigaben einschalten:': 'Enable permissions:', 'Änderung ausdrücklich beauftragen:': 'Explicitly request the change:', 'Ergebnis kontrollieren:': 'Review the result:', 'Build-Befehle im ausgewählten Projektordner ausführen': 'Run build commands in the selected project folder', 'Sicherungen verwalten und Änderungen zurücknehmen': 'Manage backups and revert changes', 'Projektmanager, globales Gedächtnis und Chats': 'Project manager, global memory and chats', 'Gute Arbeitsweise bei Softwareprojekten': 'Good practices for software projects', 'Wenn etwas nicht funktioniert': 'If something does not work', 'Keine Antwort:': 'No response:', 'Prüfe die Anmeldung bzw. den verwendeten Zugang und die Internetverbindung. Lies die angezeigte Fehlermeldung vollständig.': 'Check your sign-in or access method and your internet connection. Read the displayed error message in full.', 'Spracheingabe funktioniert nicht:': 'Voice input does not work:', 'Projekt wird nicht angezeigt:': 'Project is not displayed:', 'KI kann Dateien nicht lesen:': 'AI cannot read files:', 'KI kann Dateien nicht ändern:': 'AI cannot modify files:', 'Wiederherstellung:': 'Restore:', 'Grundregel:': 'Basic rule:', 'Erst auswählen, dann lesen lassen, Analyse prüfen, Änderung planen, gezielt freigeben und anschließend kontrollieren. So behältst du jederzeit die Übersicht über dein Projekt.': 'Select first, then allow reading, review the analysis, plan the change, grant permission deliberately, and check the result. This keeps you in control of your project.', 'Datei ändern': 'Modify file', 'Ungespeicherte Änderungen': 'Unsaved changes', 'Die aktuelle Datei wurde geändert. Änderungen verwerfen und eine andere Datei öffnen?': 'The current file has been modified. Discard changes and open another file?', 'Extern öffnen': 'Open externally', 'Möchtest du diese Datei mit der zugeordneten Anwendung öffnen?': 'Do you want to open this file with its associated application?', 'Keine Textdatei': 'Not a text file', 'Diese Datei kann nicht als UTF-8-Text angezeigt werden. Mit der zugeordneten Anwendung öffnen?': 'This file cannot be displayed as UTF-8 text. Open it with its associated application?', 'Neuen Ordner erstellen': 'Create new folder', 'Ordnername:': 'Folder name:', 'Datei gespeichert:': 'File saved:', 'Identisch mit dem aktuellen Original.': 'Identical to the current original.', 'Unterschiede gefunden.': 'Differences found.', 'ERGEBNIS: IDENTISCH': 'RESULT: IDENTICAL', 'Sicherung und Original haben denselben Inhalt.': 'The backup and original have the same contents.', 'ERGEBNIS: UNTERSCHIEDE GEFUNDEN': 'RESULT: DIFFERENCES FOUND', '=== ÄNDERUNGEN ===': '=== CHANGES ===', '=== INHALT DER SICHERUNG ===': '=== BACKUP CONTENTS ===', '=== AKTUELLER ORIGINALINHALT ===': '=== CURRENT ORIGINAL CONTENTS ===', 'Die Datei „': 'The file “', ' wird auf den Stand der Sicherung\n': ' will be restored to the backup state\n', ' zurückgesetzt.\n\n': '\n\n', 'Der aktuelle Stand wird vorher zusätzlich gesichert und überprüft.\n': 'The current state will also be backed up and checked first.\n', 'Möchtest du fortfahren?': 'Do you want to continue?', 'Chat archivieren?': 'Archive chat?', 'Soll der aktuelle Chat „': 'Should the current chat “', '“ beim Beenden archiviert werden?': '” be archived when exiting?', 'Ja = archivieren und beenden\nNein = ohne Archivierung beenden\nAbbrechen = weiterarbeiten': 'Yes = archive and exit\nNo = exit without archiving\nCancel = continue working', 'Unterstützte Dateien': 'Supported files', 'Alle Dateien': 'All files', 'Aktueller Chat:\n': 'Current chat:\n', 'API-Schlüssel': 'API key', 'OK': 'OK', 'Deutsch – eSpeak NG Standard': 'German – eSpeak NG standard', ' ×  Pixel': ' ×  pixels', 'Bild speichern': 'Save image', 'Neue Projektdatei erstellen': 'Create new project file', 'Ein Bild kostenlos und anonym online mit AI Horde erzeugen.': 'Generate an image online for free and anonymously with AI Horde.', 'Speicherort für erstellte Dateien auswählen': 'Choose storage location for generated files', 'Projekt: ': 'Project: ', 'Öffnet den Projektmanager für ': 'Opens the project manager for ', 'Lokalen Projektordner auswählen': 'Choose local project folder', 'Aktiviere zuerst „KI darf Projektdateien lesen“.': 'First enable “AI may read project files”.', '🌙  Dunkles Design': '🌙  Dark theme', 'LunaGPT': 'LunaGPT', 'Chats exportieren': 'Export chats', 'LunaGPT-Export importieren': 'Import LunaGPT export', '🗃  Aktive Chats anzeigen': '🗃  Show active chats', 'Archivieren': 'Archive', 'Aus Archiv holen': 'Unarchive', 'Anhänge: ': 'Attachments: ', 'Alle Dateien (*)': 'All files (*)', 'Unterstützte Dateien (*.png *.jpg *.jpeg *.webp *.gif *.pdf *.txt *.md *.py *.js *.json *.html *.css *.xml *.csv *.ini *.log *.sh *.c *.cpp *.h *.yml *.yaml *.toml *.sql *.zip *.deb)': 'Supported files (*.png *.jpg *.jpeg *.webp *.gif *.pdf *.txt *.md *.py *.js *.json *.html *.css *.xml *.csv *.ini *.log *.sh *.c *.cpp *.h *.yml *.yaml *.toml *.sql *.zip *.deb)', 'lunagpt': 'lunagpt', '„Mit ChatGPT anmelden“': '“Sign in with ChatGPT”', '„Einstellungen“': '“Settings”', '„＋ Neuer Chat“': '“＋ New chat”', 'Enter': 'Enter', 'Umschalt+Enter': 'Shift+Enter', 'Vorlesen beenden': 'Stop reading', '„Archivierte Chats anzeigen“': '“Show archived chats”', '„Arbeitsbereich öffnen“': '“Open workspace”', '„Speicherort ändern …“': '“Change location …”', 'Projektordner vorbereiten:': 'Prepare a project folder:', 'Lege im Dateimanager einen Ordner für dein Projekt an oder verwende einen bereits vorhandenen Ordner. Wähle möglichst den obersten Ordner, der zum Projekt gehört.': 'Create a folder for your project in the file manager or use an existing folder. If possible, select the top-level folder belonging to the project.', 'Klicke in LunaGPT links auf': 'In LunaGPT, click on the left', '„📁 Projektordner wählen …“': '“📁 Choose project folder …”', 'und wähle genau diesen Ordner. Danach wird der ausgewählte Pfad links angezeigt.': 'and select that folder. The selected path will then be displayed on the left.', 'Projektmanager öffnen:': 'Open the project manager:', 'Klicke auf': 'Click', '„🗂 Projektmanager öffnen“': '“🗂 Open project manager”', '. Dort kannst du die Projektdateien und Ordner ansehen und – je nach Funktion – Dateien im Editor öffnen.': '. There you can view project files and folders and, depending on the function, open files in the editor.', 'Lesezugriff bewusst freigeben:': 'Grant read access deliberately:', 'Aktiviere': 'Enable', '„KI darf Projektdateien lesen“': '“AI may read project files”', ', wenn Luna die Projektdateien untersuchen soll. Ohne diese Freigabe soll Luna keine Projektdateien lesen.': ', if Luna is to inspect project files. Without this permission, Luna must not read project files.', 'Mit einer Analyse beginnen:': 'Start with an analysis:', 'Starte einen neuen Chat und schreibe zum Beispiel:': 'Start a new chat and write, for example:', '„Analysiere bitte zuerst die Struktur dieses Projekts. Ändere noch keine Dateien. Nenne mir die wichtigsten Dateien, mögliche Probleme und einen sinnvollen nächsten Schritt.“': '“Please analyze the structure of this project first. Do not change any files yet. Tell me the most important files, possible problems and a sensible next step.”', 'Analyse abwarten:': 'Wait for the analysis:', 'Luna kann zunächst die Projektstruktur und Python-Dateien untersuchen und eine Syntaxprüfung durchführen. Eine solche statische Prüfung führt den Programmcode nicht aus und ersetzt keinen Praxistest.': 'Luna can first inspect the project structure and Python files and perform a syntax check. Such a static check does not execute the program code and does not replace a practical test.', 'Änderungsplan anfordern:': 'Request a change plan:', 'Bitte Luna, vor einer Änderung genau aufzulisten, welche Dateien sie ändern möchte, was geändert werden soll und welche Risiken bestehen.': 'Ask Luna to list exactly which files it wants to change, what should be changed and what risks are involved before making any changes.', 'Schreibzugriff nur bei Bedarf aktivieren:': 'Enable write access only when needed:', 'Wenn du den vorgeschlagenen Plan geprüft hast und Änderungen möchtest, aktiviere': 'After reviewing the proposed plan, if you want the changes made, enable', '„KI darf Projektdateien ändern“': '“AI may modify project files”', '. Diese Freigabe erweitert den Zugriff. Aktiviere sie nur für ein Projekt, dem du vertraust.': '. This permission expands access. Enable it only for a project you trust.', 'Schreibe klar, welche geplanten Änderungen Luna durchführen darf. Die allgemeine Freigabe des Schreibzugriffs ist noch kein Auftrag, beliebige Änderungen vorzunehmen.': 'Clearly state which planned changes Luna is allowed to make. General write permission is not an instruction to make arbitrary changes.', 'Lass Luna anschließend die geänderten Dateien und die durchgeführten Prüfungen nennen. Teste die Anwendung selbst auf deinem System.': 'Then ask Luna to list the changed files and checks performed. Test the application yourself on your system.', '5. Build-Befehle im ausgewählten Projektordner ausführen': '5. Run build commands in the selected project folder', 'Wähle zuerst links den Projektordner aus, in dem das Build- oder Prüfsystem liegt.': 'First select the project folder on the left that contains the build or test system.', 'Aktiviere „KI darf Projektdateien lesen“ und „KI darf Projektdateien ändern“. Aktiviere zusätzlich die separate Option': 'Enable “AI may read project files” and “AI may modify project files”. Also enable the separate option', '„KI darf Build-Befehle ausführen“': '“AI may run build commands”', '. Diese Build-Freigabe ist standardmäßig ausgeschaltet und wird beim Wechsel des Projektordners zurückgesetzt.': '. This build permission is disabled by default and is reset when you change the project folder.', 'Build ausdrücklich beauftragen:': 'Explicitly request the build:', 'Bitte LunaGPT ausdrücklich, das vorhandene Build- oder Prüfskript auszuführen. Die eingeschaltete Freigabe allein startet keinen Befehl.': 'Explicitly ask LunaGPT to run the existing build or test script. Enabling the permission alone does not start a command.', 'Ergebnis prüfen:': 'Check the result:', 'LunaGPT zeigt die begrenzte Befehlsausgabe an. Lass dir anschließend nennen, welche Dateien erzeugt wurden und ob ZIP-/DEB-Prüfungen erfolgreich waren.': 'LunaGPT displays the limited command output. Then ask which files were created and whether ZIP/DEB checks succeeded.', 'Sicherheit:': 'Security:', 'Buildskripte sind ausführbarer Projektcode und können selbst weitere Aktionen auslösen. Aktiviere die Freigabe nur für vertrauenswürdige Projekte. Befehle laufen ohne': 'Build scripts are executable project code and can trigger further actions. Enable this permission only for trusted projects. Commands run without', ', ohne Shell-Verkettungen und mit Zeitlimit. Unterstützt werden freigegebene Skripte': ', without shell chaining and with a time limit. Supported approved scripts include', 'sowie begrenzte Python-, dpkg-deb- und ZIP-Prüfungen. Die Funktion ist keine vollständige Betriebssystem-Sandbox.': 'as well as limited Python, dpkg-deb and ZIP checks. This feature is not a full operating-system sandbox.', '5. Sicherungen verwalten und Änderungen zurücknehmen': '5. Manage backups and revert changes', 'Vorhandene Dateien werden bei unterstützten Schreibvorgängen vor dem Überschreiben im Projektordner unter': 'For supported write operations, existing files are backed up in the project folder under', 'gesichert.': 'before being overwritten.', '„🛡 Sicherungen verwalten“': '“🛡 Manage backups”', ', um vorhandene Sicherungen des ausgewählten Projekts anzusehen.': ', to view existing backups for the selected project.', 'Wähle eine Sicherung aus. Du kannst den Inhalt ansehen und – sofern verfügbar – mit dem aktuellen Dateistand vergleichen.': 'Select a backup. You can view its contents and, if available, compare it with the current file.', 'Wenn du eine Sicherung zurückspielen möchtest, prüfe zuerst Datum und Inhalt sorgfältig und bestätige die Wiederherstellung im Dialog.': 'If you want to restore a backup, carefully check its date and contents first, then confirm the restoration in the dialog.', 'Vor einer Wiederherstellung wird der aktuelle Dateistand ebenfalls gesichert. So bleibt auch der Zustand vor dem Zurücksetzen erhalten.': 'Before restoring, the current file is also backed up. This preserves the state from before the rollback.', 'Wichtig:': 'Important:', 'Sicherungen sind kein Ersatz für ein zusätzliches Backup des gesamten Projekts. Lege bei wichtigen Projekten regelmäßig eine Kopie auf einem zweiten Datenträger oder in deinem eigenen Backup-System an.': 'Backups are not a substitute for an additional backup of the entire project. For important projects, regularly keep a copy on a second drive or in your own backup system.', '6. Projektmanager, globales Gedächtnis und Chats': '6. Project manager, global memory and chats', 'Projektmanager:': 'Project manager:', 'Zum Durchsehen und Bearbeiten von Dateien im ausgewählten lokalen Projektordner.': 'For viewing and editing files in the selected local project folder.', 'Sicherungen verwalten:': 'Manage backups:', 'Zum Prüfen, Vergleichen und Wiederherstellen unterstützter Dateisicherungen.': 'For checking, comparing and restoring supported file backups.', 'Globales Gedächtnis:': 'Global memory:', 'Zum Verwalten dauerhafter Erinnerungen, die LunaGPT chatübergreifend automatisch speichern und bei passenden Anfragen berücksichtigen kann. Diese Einträge bleiben auch beim Löschen einzelner Chats erhalten.': 'For managing lasting memories that LunaGPT can save automatically across chats and use in relevant requests. These entries remain even when individual chats are deleted.', 'Chats exportieren/importieren:': 'Export/import chats:', 'Zum Sichern oder Übertragen von Chatverläufen. Importiere nur Dateien aus vertrauenswürdigen Quellen.': 'For backing up or transferring chat histories. Only import files from trusted sources.', 'Design:': 'Theme:', 'Über die Design-Schaltfläche wechselst du zwischen hellem und dunklem Erscheinungsbild.': 'Use the theme button to switch between light and dark appearance.', '7. Gute Arbeitsweise bei Softwareprojekten': '7. Good practices for software projects', 'Arbeite möglichst mit einer separaten Projektkopie oder einem Versionsverwaltungssystem wie Git.': 'If possible, work with a separate project copy or a version control system such as Git.', 'Beginne jede neue Aufgabe mit einer Analyse und verlange einen konkreten Änderungsplan.': 'Start each new task with an analysis and request a concrete change plan.', 'Ändere nur die Dateien, die für den Auftrag notwendig sind.': 'Change only the files required for the task.', 'Bitte nach Änderungen um Syntaxprüfung und – wenn passend – gezielte Tests.': 'After changes, request a syntax check and, where appropriate, targeted tests.', 'Prüfe die Änderungen selbst und teste die Anwendung auf deinem Raspberry Pi.': 'Review the changes yourself and test the application on your Raspberry Pi.', 'Schalte den Schreibzugriff wieder aus, wenn du ihn nicht mehr benötigst.': 'Turn off write access again when you no longer need it.', '8. Wenn etwas nicht funktioniert': '8. If something does not work', 'Prüfe Mikrofonberechtigung, angeschlossenes Mikrofon, PyAudio und die optionale Installation von SpeechRecognition. Die Online-Erkennung benötigt Internetzugang.': 'Check microphone permissions, the connected microphone, PyAudio and the optional SpeechRecognition installation. Online recognition requires internet access.', 'Wähle den Projektordner erneut aus und kontrolliere, ob der Ordner noch existiert.': 'Select the project folder again and check whether it still exists.', 'Prüfe, ob der richtige Projektordner ausgewählt und der Lesezugriff eingeschaltet ist.': 'Check that the correct project folder is selected and read access is enabled.', 'Prüfe zusätzlich den Schreibzugriff. Erteile danach einen konkreten Auftrag für die geplante Änderung.': 'Also check write access. Then give a specific instruction for the planned change.', 'Wähle im Sicherungsmanager die passende Datei-Sicherung und kontrolliere den Inhalt vor der Bestätigung.': 'Select the appropriate file backup in the backup manager and check its contents before confirming.', 'Neue Dateien werden ab jetzt hier gespeichert:\n\n': 'New files will be saved here from now on:\n\n', '\n\nBereits erstellte Dateien bleiben an ihrem bisherigen Speicherort.': '\n\nPreviously created files remain in their current location.', 'MBROLA': 'MBROLA', ', direkt links neben der Versionsanzeige, erneut öffnen.': ', directly to the left of the version display.', 'in der linken Seitenleiste.': 'in the left sidebar.', 'Mit': 'With', 'Chat umbenennen': 'Rename chat', 'Neuer Name:': 'New name:', 'Datei speichern': 'Save file', 'Chats und ': ' chats and ', ' Gedächtniseinträge wurden exportiert.': ' knowledge entries were exported.', ' Gedächtniseinträge importiert.': ' knowledge entries imported.', ' Zeichen eingelesen': ' characters read', 'ERGEBNIS: UNTERSCHIEDE GEFUNDEN\n\n=== ÄNDERUNGEN ===\n': 'RESULT: DIFFERENCES FOUND\n\n=== CHANGES ===\n', '\n\n=== INHALT DER SICHERUNG ===\n': '\n\n=== BACKUP CONTENTS ===\n', '\n\n=== AKTUELLER ORIGINALINHALT ===\n': '\n\n=== CURRENT ORIGINAL CONTENTS ===\n', 'Sprache kann noch nicht gewechselt werden': 'Language cannot be changed yet', 'Bitte warte, bis die aktuelle Antwort eingetroffen ist, und ändere danach die Sprache.': 'Please wait until the current response has arrived, then change the language.', 'Suchen:': 'Search:', 'Ersetzen:': 'Replace:', 'Weiter': 'Find next', 'Ersetzen': 'Replace', 'Alle ersetzen': 'Replace all', 'Zeile': 'Line', 'Die Datei wurde außerhalb von LunaGPT geändert. Neu laden?': 'The file was changed outside LunaGPT. Reload it?', 'Datei extern geändert': 'File changed externally', 'Bildvorschau': 'Image preview', 'Bild kann nicht angezeigt werden.': 'Image cannot be displayed.', 'JSON-Vorschau': 'JSON preview', 'Keine Treffer gefunden.': 'No matches found.', 'Treffer ersetzt: ': 'Replacements made: ', 'Projektdatei-Editor': 'Project file editor', 'Datei ist geändert': 'File is modified', 'Datei ist gespeichert': 'File is saved', 'Aktuelle Datei: ': 'Current file: ', 'Wichtige Informationen automatisch im globalen Gedächtnis speichern': 'Automatically save important information to global memory', 'Im globalen Gedächtnis werden nur wichtige, längerfristig nützliche Projektinformationen und Arbeitspräferenzen gespeichert. Keine Zugangsdaten oder sensiblen Angaben.': 'Only important, useful long-term project information and work preferences are saved in global memory. No credentials or sensitive details.'}
 UI_TRANSLATIONS.update({
+    "KI:": "AI:",
+    "Modell:": "Model:",
+    "Anbieter wechseln": "Switch AI provider",
+    "Ollama-Modell auswählen": "Select Ollama model",
+    "Ollama-Modelle neu laden": "Refresh Ollama models",
+    "Das bisherige Ollama-Modell \\'{model}\\' beenden?": "Unload the previous Ollama model \\'{model}\\'?",
+    "Ollama-Modell \\'{model}\\' wurde beendet.": "Ollama model \\'{model}\\' was unloaded.",
+    "Ollama-Modell konnte nicht beendet werden: ": "Could not unload Ollama model: ",
+    "Ollama-Modelle verwalten und beenden": "Manage and stop Ollama models",
+    "Ollama – Modelle verwalten": "Ollama – Manage models",
+    "Geladene Modelle werden abgefragt …": "Checking loaded models …",
+    "Der Ollama-Dienst bleibt beim Beenden der Modelle aktiv.": "The Ollama service stays running when models are stopped.",
+    "Aktualisieren": "Refresh",
+    "⏻  Alle Modelle beenden": "⏻  Stop all models",
+    "Schließen": "Close",
+    "Aktuell geladene Modelle:\n": "Currently loaded models:\n",
+    "{count} Modell(e) belegen aktuell Speicher.": "{count} model(s) currently use memory.",
+    "Zurzeit sind keine Ollama-Modelle geladen.": "No Ollama models are currently loaded.",
+    "Der Ollama-Dienst ist erreichbar und bleibt aktiv.": "The Ollama service is reachable and remains active.",
+    "Ollama-Status konnte nicht gelesen werden:\n": "Could not read Ollama status:\n",
+    "Alle Ollama-Modelle beenden": "Stop all Ollama models",
+    "Möchtest du wirklich alle geladenen Ollama-Modelle beenden?\n\nDadurch wird der gesamte Modell-Speicher (VRAM/RAM) freigegeben. Der Ollama-Dienst bleibt aktiv.": "Do you really want to stop all loaded Ollama models?\n\nThis releases the memory used by all models (VRAM/RAM). The Ollama service remains active.",
+    "Beende alle geladenen Modelle …": "Stopping all loaded models …",
+    "Alle Ollama-Modelle beendet; Ollama läuft weiter.": "All Ollama models stopped; Ollama is still running.",
+    "{count} Modell(e) wurden beendet. Ollama läuft weiter.": "{count} model(s) stopped. Ollama is still running.",
+    "Es waren keine Modelle geladen. Ollama läuft weiter.": "No models were loaded. Ollama is still running.",
+    "Modelle konnten nicht vollständig beendet werden: ": "Could not stop all models: ",
+    "Die geladenen Modelle konnten nicht beendet werden:\n": "Could not stop the loaded models:\n",
+})
+UI_TRANSLATIONS.update({
     "Denken abbrechen": "Cancel thinking",
     "Breche KI-Anfrage ab …": "Cancelling AI request …",
     "Denken abgebrochen": "Thinking cancelled",
@@ -3839,7 +3869,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                        + "\nBEREITGESTELLTE ERINNERUNGEN / PROVIDED MEMORIES:\n" + memory_context)
         if _is_joke_request(latest_user_text):
             system += ("\n\nWITZ-ANFRAGE: Der Nutzer möchte jetzt einen Witz hören. Prüfe zuerst die ausdrücklich bereitgestellten Einträge aus GLOBAL MEMORY und CHAT MEMORY. "
-                       "Wenn ein gespeicherter Witz bereitgestellt wurde, erzähle genau diesen Witz in seinem gespeicherten Wortlaut bzw. mit nur minimaler sprachlicher Glättung. "
+                       "Wenn ein gespeicherter Witz bereitgestellt wurde, erzähle genau diesen Witz wortgetreu und unverändert. Verändere keine Wörter, keine Reihenfolge, keine Pointe und keine Formulierung. Interpretiere ihn nicht neu, schmücke ihn nicht aus, kürze ihn nicht und füge nichts hinzu. "
                        "Erfinde keinen anderen Witz anstelle des gespeicherten und erkläre nicht, wie Witze funktionieren. Stelle keine Rückfrage. "
                        "Wenn kein gespeicherter Witz vorhanden ist, erzähle direkt einen kurzen, passenden eigenen Witz. Antworte nur mit einer natürlichen kurzen Einleitung und dem Witz.")
         if use_memory_tools:
@@ -3882,7 +3912,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                        + "\nBEREITGESTELLTE ERINNERUNGEN / PROVIDED MEMORIES:\n" + memory_context)
         if _is_joke_request(latest_user_text):
             system += ("\n\nWITZ-ANFRAGE: Der Nutzer möchte jetzt einen Witz hören. Prüfe zuerst die ausdrücklich bereitgestellten Einträge aus GLOBAL MEMORY und CHAT MEMORY. "
-                       "Wenn ein gespeicherter Witz bereitgestellt wurde, erzähle genau diesen Witz in seinem gespeicherten Wortlaut bzw. mit nur minimaler sprachlicher Glättung. "
+                       "Wenn ein gespeicherter Witz bereitgestellt wurde, erzähle genau diesen Witz wortgetreu und unverändert. Verändere keine Wörter, keine Reihenfolge, keine Pointe und keine Formulierung. Interpretiere ihn nicht neu, schmücke ihn nicht aus, kürze ihn nicht und füge nichts hinzu. "
                        "Erfinde keinen anderen Witz anstelle des gespeicherten und erkläre nicht, wie Witze funktionieren. Stelle keine Rückfrage. "
                        "Wenn kein gespeicherter Witz vorhanden ist, erzähle direkt einen kurzen, passenden eigenen Witz. Antworte nur mit einer natürlichen kurzen Einleitung und dem Witz.")
         if use_memory_tools:
@@ -8026,6 +8056,41 @@ class MainWindow(QMainWindow):
         self.status=QLabel(tr("Bereit")); self.status.setObjectName("status"); sl.addWidget(self.status)
         main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(18,14,18,14); ml.setSpacing(10)
         top=QHBoxLayout(); self.title=QLabel(tr("Wie kann ich helfen?")); self.title.setObjectName("heading"); top.addWidget(self.title); top.addStretch()
+
+        # Schnelle Anbieter- und Modellauswahl direkt in der Chat-Kopfzeile.
+        self._provider_ui_initializing = True
+        self._active_ollama_model = str(self.config.get("ollama_model", "gemma3:latest"))
+        self.ai_provider_label = QLabel(tr("KI:"))
+        self.ai_provider_switch = QComboBox()
+        self.ai_provider_switch.addItem("GPT", "openai")
+        self.ai_provider_switch.addItem("Ollama", "ollama")
+        provider_index = self.ai_provider_switch.findData(self.config.get("provider", "openai"))
+        self.ai_provider_switch.setCurrentIndex(provider_index if provider_index >= 0 else 0)
+        self.ai_provider_switch.setToolTip(tr("Anbieter wechseln"))
+        top.addWidget(self.ai_provider_label)
+        top.addWidget(self.ai_provider_switch)
+
+        self.ai_model_label = QLabel(tr("Modell:"))
+        self.ai_model_switch = QComboBox()
+        self.ai_model_switch.setMinimumWidth(155)
+        self.ai_model_switch.setMaximumWidth(230)
+        self.ai_model_switch.setToolTip(tr("Ollama-Modell auswählen"))
+        self.ai_model_switch.addItem(self._active_ollama_model)
+        self.ai_model_refresh = QPushButton("⚙")
+        self.ai_model_refresh.setFixedSize(30, 29)
+        self.ai_model_refresh.setToolTip(tr("Ollama-Modelle verwalten und beenden"))
+        top.addWidget(self.ai_model_label)
+        top.addWidget(self.ai_model_switch)
+        top.addWidget(self.ai_model_refresh)
+        is_ollama_selected = self.ai_provider_switch.currentData() == "ollama"
+        self.ai_model_label.setVisible(is_ollama_selected)
+        self.ai_model_switch.setVisible(is_ollama_selected)
+        self.ai_model_refresh.setVisible(is_ollama_selected)
+        self.ai_provider_switch.currentIndexChanged.connect(self._on_provider_switch_changed)
+        self.ai_model_switch.currentTextChanged.connect(self._on_ollama_model_switch_changed)
+        self.ai_model_refresh.clicked.connect(self.open_ollama_model_manager)
+        self._provider_ui_initializing = False
+
         self.mode=QComboBox()
         self.mode.addItem(tr("Allgemein"), "Allgemein")
         self.mode.addItem(tr("Programmiermodus"), "Programmiermodus")
@@ -8091,6 +8156,8 @@ class MainWindow(QMainWindow):
         self.update_project_display()
         self.refresh_chats()
         self.update_api_status()
+        if self.ai_provider_switch.currentData() == "ollama":
+            self.refresh_main_ollama_models(quiet=True)
 
     def _build_main_menubar(self):
         """Create a compact, complete application menu in the native menu bar."""
@@ -8641,6 +8708,204 @@ class MainWindow(QMainWindow):
     def open_image_generation(self):
         dialog = ImageGenerationDialog(self)
         dialog.exec()
+
+    def _on_provider_switch_changed(self, *_args):
+        """Schaltet den aktiven KI-Anbieter ohne Umweg über die Einstellungen um."""
+        if getattr(self, "_provider_ui_initializing", False):
+            return
+        provider = self.ai_provider_switch.currentData() or "openai"
+        self.config["provider"] = provider
+        save_config(self.config)
+        is_ollama = provider == "ollama"
+        self.ai_model_label.setVisible(is_ollama)
+        self.ai_model_switch.setVisible(is_ollama)
+        self.ai_model_refresh.setVisible(is_ollama)
+        if is_ollama:
+            self.refresh_main_ollama_models(quiet=False)
+            self.status.setText("Ollama ausgewählt")
+        else:
+            self.status.setText("GPT ausgewählt")
+
+    def open_ollama_model_manager(self):
+        """Öffnet die Verwaltung der geladenen Ollama-Modelle."""
+        if getattr(self, "_ollama_manager_dialog", None) is not None:
+            if self._ollama_manager_dialog.isVisible():
+                self._ollama_manager_dialog.raise_()
+                self._ollama_manager_dialog.activateWindow()
+                self.refresh_ollama_running_models()
+                return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(tr("Ollama – Modelle verwalten"))
+        dialog.setMinimumWidth(390)
+        layout = QVBoxLayout(dialog)
+        heading = QLabel(tr("Ollama – Modelle verwalten"))
+        heading.setStyleSheet("font-weight: 600; font-size: 14px;")
+        layout.addWidget(heading)
+        self.ollama_running_label = QLabel(tr("Geladene Modelle werden abgefragt …"))
+        self.ollama_running_label.setWordWrap(True)
+        layout.addWidget(self.ollama_running_label)
+        self.ollama_manager_status = QLabel(tr("Der Ollama-Dienst bleibt beim Beenden der Modelle aktiv."))
+        self.ollama_manager_status.setWordWrap(True)
+        self.ollama_manager_status.setObjectName("muted")
+        layout.addWidget(self.ollama_manager_status)
+        buttons = QHBoxLayout()
+        refresh = QPushButton(tr("Aktualisieren"))
+        refresh.clicked.connect(self.refresh_ollama_running_models)
+        buttons.addWidget(refresh)
+        stop_all = QPushButton(tr("⏻  Alle Modelle beenden"))
+        stop_all.setStyleSheet("QPushButton { color: white; background: #8f2028; font-weight: 600; }")
+        stop_all.clicked.connect(self.stop_all_ollama_models)
+        buttons.addWidget(stop_all)
+        close = QPushButton(tr("Schließen"))
+        close.clicked.connect(dialog.close)
+        buttons.addWidget(close)
+        layout.addLayout(buttons)
+        self._ollama_manager_dialog = dialog
+        dialog.finished.connect(lambda _result: setattr(self, "_ollama_manager_dialog", None))
+        dialog.show()
+        self.refresh_ollama_running_models()
+
+    def refresh_ollama_running_models(self):
+        """Zeigt alle aktuell im Ollama-Speicher geladenen Modelle an."""
+        label = getattr(self, "ollama_running_label", None)
+        if label is None:
+            return
+        label.setText(tr("Geladene Modelle werden abgefragt …"))
+        base = str(self.config.get("ollama_url", "http://127.0.0.1:11434")).strip().rstrip("/")
+        def discover():
+            request = urllib.request.Request(base + "/api/ps", headers={"Accept": "application/json"})
+            with urllib.request.urlopen(request, timeout=8) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return [str(item.get("name", "")).strip() for item in payload.get("models", []) if item.get("name")]
+        self._ollama_running_worker = FunctionWorker(discover, parent=self)
+        self._ollama_running_worker.done.connect(self._ollama_running_models_ready)
+        self._ollama_running_worker.failed.connect(self._ollama_running_models_failed)
+        self._ollama_running_worker.start()
+
+    def _ollama_running_models_ready(self, models):
+        label = getattr(self, "ollama_running_label", None)
+        if label is None:
+            return
+        if models:
+            label.setText(tr("Aktuell geladene Modelle:\n") + "\n".join("• " + name for name in models))
+            self.ollama_manager_status.setText(tr("{count} Modell(e) belegen aktuell Speicher.").format(count=len(models)))
+        else:
+            label.setText(tr("Zurzeit sind keine Ollama-Modelle geladen."))
+            self.ollama_manager_status.setText(tr("Der Ollama-Dienst ist erreichbar und bleibt aktiv."))
+
+    def _ollama_running_models_failed(self, message):
+        label = getattr(self, "ollama_running_label", None)
+        if label is not None:
+            label.setText(tr("Ollama-Status konnte nicht gelesen werden:\n") + str(message))
+
+    def stop_all_ollama_models(self):
+        """Entlädt alle derzeit geladenen Modelle, ohne Ollama zu stoppen."""
+        answer = frage_de(
+            self,
+            tr("Alle Ollama-Modelle beenden"),
+            tr("Möchtest du wirklich alle geladenen Ollama-Modelle beenden?\n\nDadurch wird der gesamte Modell-Speicher (VRAM/RAM) freigegeben. Der Ollama-Dienst bleibt aktiv."),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        base = str(self.config.get("ollama_url", "http://127.0.0.1:11434")).strip().rstrip("/")
+        def unload_all():
+            request = urllib.request.Request(base + "/api/ps", headers={"Accept": "application/json"})
+            with urllib.request.urlopen(request, timeout=8) as response:
+                running = json.loads(response.read().decode("utf-8")).get("models", [])
+            names = [str(item.get("name", "")).strip() for item in running if item.get("name")]
+            unloaded = []
+            for name in names:
+                payload = json.dumps({"model": name, "keep_alive": 0}).encode("utf-8")
+                req = urllib.request.Request(
+                    base + "/api/generate", data=payload,
+                    headers={"Content-Type": "application/json", "Accept": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=30) as response:
+                    response.read()
+                unloaded.append(name)
+            return unloaded
+        self.ollama_manager_status.setText(tr("Beende alle geladenen Modelle …"))
+        self._ollama_stop_all_worker = FunctionWorker(unload_all, parent=self)
+        self._ollama_stop_all_worker.done.connect(self._ollama_all_models_stopped)
+        self._ollama_stop_all_worker.failed.connect(self._ollama_all_models_stop_failed)
+        self._ollama_stop_all_worker.start()
+
+    def _ollama_all_models_stopped(self, models):
+        count = len(models or [])
+        self.status.setText(tr("Alle Ollama-Modelle beendet; Ollama läuft weiter."))
+        if count:
+            self.ollama_manager_status.setText(tr("{count} Modell(e) wurden beendet. Ollama läuft weiter.").format(count=count))
+        else:
+            self.ollama_manager_status.setText(tr("Es waren keine Modelle geladen. Ollama läuft weiter."))
+        self.refresh_ollama_running_models()
+
+    def _ollama_all_models_stop_failed(self, message):
+        self.ollama_manager_status.setText(tr("Modelle konnten nicht vollständig beendet werden: ") + str(message))
+        QMessageBox.warning(self, tr("Ollama"), tr("Die geladenen Modelle konnten nicht beendet werden:\n") + str(message))
+        self.refresh_ollama_running_models()
+
+    def refresh_main_ollama_models(self, quiet=True):
+        """Lädt die installierten Modelle asynchron in die Auswahl der Kopfzeile."""
+        worker = getattr(self, "_main_ollama_refresh_worker", None)
+        if worker is not None and worker.isRunning():
+            return
+        base = str(self.config.get("ollama_url", "http://127.0.0.1:11434")).strip().rstrip("/")
+        def discover():
+            request = urllib.request.Request(base + "/api/tags", headers={"Accept": "application/json"})
+            with urllib.request.urlopen(request, timeout=8) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return sorted({
+                str(item.get("name", "")).strip()
+                for item in payload.get("models", [])
+                if item.get("name")
+            })
+        self.ai_model_refresh.setEnabled(False)
+        self._main_ollama_refresh_quiet = bool(quiet)
+        self._main_ollama_refresh_worker = FunctionWorker(discover, parent=self)
+        self._main_ollama_refresh_worker.done.connect(self._main_ollama_models_ready)
+        self._main_ollama_refresh_worker.failed.connect(self._main_ollama_models_failed)
+        self._main_ollama_refresh_worker.start()
+
+    def _main_ollama_models_ready(self, models):
+        saved = str(self.config.get("ollama_model", self._active_ollama_model))
+        self.ai_model_switch.blockSignals(True)
+        self.ai_model_switch.clear()
+        if saved and saved not in models:
+            models = [saved] + list(models)
+        if models:
+            self.ai_model_switch.addItems(models)
+            self.ai_model_switch.setCurrentText(saved or models[0])
+        else:
+            self.ai_model_switch.addItem(saved)
+        self.ai_model_switch.blockSignals(False)
+        self._active_ollama_model = saved
+        self.config["ollama_model"] = saved
+        save_config(self.config)
+        self.ai_model_refresh.setEnabled(True)
+
+    def _main_ollama_models_failed(self, message):
+        self.ai_model_refresh.setEnabled(True)
+        if not getattr(self, "_main_ollama_refresh_quiet", True):
+            QMessageBox.warning(self, tr("Ollama nicht erreichbar"), str(message))
+
+    def _on_ollama_model_switch_changed(self, selected_model):
+        """Speichert das neue Modell; geladene Modelle werden separat verwaltet."""
+        if getattr(self, "_provider_ui_initializing", False):
+            return
+        selected_model = str(selected_model or "").strip()
+        previous_model = str(getattr(self, "_active_ollama_model", "") or "").strip()
+        if not selected_model or selected_model == previous_model:
+            return
+
+        # Beim Modellwechsel wird kein vorheriges Modell automatisch beendet.
+        # Das Freigeben des Modell-Speichers erfolgt ausschließlich über
+        # die separate Funktion „Alle Modelle beenden“.
+        self._active_ollama_model = selected_model
+        self.config["ollama_model"] = selected_model
+        save_config(self.config)
 
     def save_ui_preferences(self, *_args):
         """Persist the selected mode and web-search state immediately."""
@@ -9983,6 +10248,15 @@ class MainWindow(QMainWindow):
             self.config.update(d.values())
             save_config(self.config)
             self.update_api_status()
+            # Die Schnellwahl in der Kopfzeile bleibt mit den Einstellungen synchron.
+            provider_index = self.ai_provider_switch.findData(self.config.get("provider", "openai"))
+            if provider_index >= 0 and provider_index != self.ai_provider_switch.currentIndex():
+                self.ai_provider_switch.setCurrentIndex(provider_index)
+            selected_model = str(self.config.get("ollama_model", self._active_ollama_model))
+            if selected_model and self.ai_model_switch.findText(selected_model) < 0:
+                self.ai_model_switch.addItem(selected_model)
+            if selected_model:
+                self.ai_model_switch.setCurrentText(selected_model)
             new_language = self.config.get("language", "de")
             if new_language != old_language:
                 if self.worker is not None and self.worker.isRunning():
