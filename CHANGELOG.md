@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Version 1.14.7
+
+- Ollama erhält zusätzlich die letzten bis zu 20 Benutzer- und Assistentennachrichten des aktuellen Chats, für ein natürlicheres chatt Gefühl.
+- Die aktuelle Nutzernachricht bleibt separat und unverändert; davor werden die 19 vorherigen Nachrichten übergeben.
+
 ## Version 1.14.6
 
 - Ollama-Anweisung für gespeicherte Witze verschärft: Witze müssen wortgetreu und unverändert wiedergegeben werden; keine Umformulierung, Neuinterpretation, Ausschmückung, Kürzung oder Ergänzung.
@@ -716,4 +721,3 @@
 - Dateiwerkzeuge können angehängte Originaldateien unverändert in den Arbeitsbereich kopieren.
 - ZIP- und DEB-Archive werden mit Pfad-, Mengen- und Größenprüfungen extrahiert.
 - Datenbank-Fix und Streaming-Responses-API bleiben erhalten.
-
