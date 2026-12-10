@@ -1,2 +1,2 @@
 """Zentrale Versionsdefinition für LunaGPT."""
-APP_VERSION = "1.14.9"
+APP_VERSION = "1.15.0"

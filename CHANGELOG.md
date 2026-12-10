@@ -1,12 +1,15 @@
 # LunaGPT – Änderungsverlauf
 
+## [1.15.0] - Hinzugefügt Anhänge in den Projektordner kopieren und bearbeiten (zip entpacken)
+- Neue Werkzeugfunktionen `copy_attachment_to_project` und `extract_attachment_to_project` für die direkte Übernahme von Anhängen in den ausgewählten Projektordner.
+- ZIP-Extraktion mit Pfad-, Größen-, Symlink- und Überschreibschutz; DEB-Extraktion ohne Installation oder Ausführung.
+- Direkte Projektübernahme nur bei aktivierter Projekt-Schreibfreigabe und ausdrücklichem Nutzerauftrag.
+
 ## 1.14.9 – Ollama-Modellauswahl nach Anbieterwechsel wiederherstellen
 - Beim Wechsel von GitHub Copilot zurück zu Ollama wird das zuletzt gespeicherte Ollama-Modell sofort wieder in der gemeinsamen Modellauswahl angezeigt.
 - Die installierte Ollama-Modellliste wird beim Zurückwechseln erneut über `/api/tags` geladen.
 - Ein bereits laufender, älterer Modellabruf verschluckt keinen erneuten Aktualisierungswunsch mehr; nach seinem Abschluss wird ein neuer Abruf gestartet.
 - Verspätete Ollama-Antworten verändern die Modellauswahl nicht, solange GitHub Copilot aktiv ist.
-
-# Änderungsprotokoll
 
 ## 1.14.8 – GitHub Copilot als dritten KI-Anbieter - Copilot-Abschluss-/Timeout-Korrektur
 - GitHub Copilot als dritten KI-Anbieter neben GPT und Ollama ergänzt; Anbieterwechsel ist in Einstellungen und Chat-Kopfzeile verfügbar.

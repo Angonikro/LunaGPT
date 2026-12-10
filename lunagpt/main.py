@@ -1115,6 +1115,8 @@ AGENT_TOOLS = [
  {"type":"function","name":"read_attachment","description":"Liest den verfügbaren Textinhalt eines angehängten Textdokuments, ZIP-Archivs oder Debian-Pakets. Für ZIP-Dateien kann ein interner Dateiname angegeben werden.","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Exakter Name des Anhangs"},"member":{"type":"string","description":"Optionaler Pfad einer Datei innerhalb eines ZIP-Archivs"}},"required":["name"],"additionalProperties":False}},
  {"type":"function","name":"copy_attachment_to_workspace","description":"Kopiert einen angehängten Originaldatei-Binärinhalt unverändert in den Arbeitsbereich. Verwende dies, um vollständige ZIP- und DEB-Dateien in ein Projekt aufzunehmen.","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Exakter Name des Anhangs"},"destination":{"type":"string","description":"Zielpfad relativ zum Arbeitsbereich"}},"required":["name","destination"],"additionalProperties":False}},
  {"type":"function","name":"extract_attachment_to_workspace","description":"Entpackt ein angehängtes ZIP-Quellarchiv sicher in einen Unterordner des Arbeitsbereichs oder extrahiert den Inhalt eines Debian-Pakets (.deb), ohne es zu installieren oder auszuführen. Nutze dies, um echten Quellcode zu übernehmen, nicht nur Dokumente zu schreiben.","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Exakter Name des ZIP- oder DEB-Anhangs"},"destination":{"type":"string","description":"Zielordner relativ zum Arbeitsbereich"}},"required":["name","destination"],"additionalProperties":False}},
+ {"type":"function","name":"copy_attachment_to_project","description":"Kopiert einen angehängten Originaldatei-Binärinhalt unverändert direkt in den ausdrücklich ausgewählten Projektordner. Erfordert aktivierte Projekt-Schreibfreigabe. Zielpfad relativ zum Projekt; vorhandene Dateien werden nicht überschrieben.","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Exakter Name des Anhangs"},"destination":{"type":"string","description":"Zielpfad relativ zum Projektordner"}},"required":["name","destination"],"additionalProperties":False}},
+ {"type":"function","name":"extract_attachment_to_project","description":"Entpackt einen angehängten ZIP- oder DEB-Anhang direkt in den ausdrücklich ausgewählten Projektordner. Erfordert aktivierte Projekt-Schreibfreigabe. ZIP-Pfade werden sicher geprüft; vorhandene Dateien werden nicht überschrieben.","parameters":{"type":"object","properties":{"name":{"type":"string","description":"Exakter Name des ZIP- oder DEB-Anhangs"},"destination":{"type":"string","description":"Zielordner relativ zum Projektordner"}},"required":["name","destination"],"additionalProperties":False}},
  {"type":"function","name":"list_workspace_files","description":"Listet die bisher im Arbeitsbereich erstellten Dateien auf.","parameters":{"type":"object","properties":{},"additionalProperties":False}},
  {"type":"function","name":"list_project_files","description":"Listet Dateien im vom Nutzer ausdrücklich ausgewählten Projektordner auf. Nur verwenden, wenn der Projektzugriff in LunaGPT aktiviert ist.","parameters":{"type":"object","properties":{},"additionalProperties":False}},
  {"type":"function","name":"delete_project_path","description":"Löscht nach ausdrücklicher Nutzeranweisung eine Datei oder einen Ordner direkt und ohne zusätzliche Bestätigungsabfrage aus dem ausgewählten Projektordner. Erfordert aktivierte Projekt-Schreibfreigabe. Nur relative Pfade innerhalb des Projektordners; der Projektstamm, interne Sicherungen, symbolische Links und der aktuell laufende LunaGPT-Quellcode sind geschützt.","parameters":{"type":"object","properties":{"path":{"type":"string","description":"Relativer Pfad der ausdrücklich zu löschenden Datei oder des Ordners im ausgewählten Projektordner"}},"required":["path"],"additionalProperties":False}},
@@ -1633,6 +1635,65 @@ class AgentTools:
                 total=sum(x.stat().st_size for x in target.rglob("*") if x.is_file())
             else: raise ValueError("Nur ZIP- und DEB-Anhänge können hier extrahiert werden.")
             return {"extracted_to":str(target.relative_to(self.root)),"absolute_path":str(target),"files":count,"bytes":total,"workspace":str(self.root),"note":"Dateien wurden nur extrahiert, nicht installiert oder ausgeführt."}
+        if name in ("copy_attachment_to_project", "extract_attachment_to_project"):
+            if not self.project_write_enabled or self.project_root is None:
+                raise ValueError("Projekt-Schreibzugriff ist nicht freigegeben. Bitte Projektordner auswählen und ‚KI darf Projektdateien ändern‘ aktivieren.")
+            wanted=str(args.get("name", "")); a=next((x for x in self.attachments if x.get("name")==wanted),None)
+            if not a: return {"error":f"Anhang nicht gefunden: {wanted}"}
+            source=Path(a.get("path", "")) if a.get("path") else None
+            if not source or not source.is_file(): return {"error":"Die Originaldatei ist lokal nicht verfügbar; Übernahme ist nicht möglich."}
+            rel=str(args.get("destination", "")).strip()
+            if not rel or Path(rel).is_absolute() or ".." in Path(rel).parts:
+                raise ValueError("Bitte einen sicheren relativen Zielpfad innerhalb des Projektordners verwenden.")
+            target=self._project_safe(rel)
+            # Refuse symlink components and never overwrite user project files.
+            cursor=self.project_root
+            for part in Path(rel).parts:
+                cursor=cursor/part
+                if cursor.is_symlink(): raise ValueError("Symbolische Links sind als Zielpfad nicht erlaubt.")
+            if name == "copy_attachment_to_project":
+                if target.exists(): raise ValueError(f"Zieldatei existiert bereits und wurde nicht überschrieben: {target}")
+                target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(source,target)
+                self._invalidate_project_build_state()
+                return {"copied":str(target.relative_to(self.project_root)),"absolute_path":str(target),"bytes":target.stat().st_size,"project":str(self.project_root)}
+            target.mkdir(parents=True,exist_ok=True)
+            ext=source.suffix.lower(); count=0; total=0
+            if ext == ".zip":
+                with zipfile.ZipFile(source) as z:
+                    members=[m for m in z.infolist() if not m.is_dir()]
+                    if len(members)>5000: raise ValueError("Archiv enthält mehr als 5000 Dateien; aus Sicherheitsgründen abgebrochen.")
+                    for info in members:
+                        rel_member=Path(info.filename)
+                        if rel_member.is_absolute() or ".." in rel_member.parts or not rel_member.parts:
+                            raise ValueError(f"Unsicherer Pfad im ZIP-Archiv erkannt: {info.filename}")
+                        if info.file_size>50*1024*1024: raise ValueError(f"Datei im Archiv zu groß: {info.filename}")
+                        total += info.file_size
+                        if total>300*1024*1024: raise ValueError("Archiv überschreitet das Entpack-Limit von 300 MB.")
+                        out=(target/rel_member).resolve()
+                        if target.resolve() not in out.parents: raise ValueError("Unsicherer Zielpfad im Archiv erkannt.")
+                        # Do not follow pre-existing symlinks or overwrite any file.
+                        check=target
+                        for part in rel_member.parts:
+                            check=check/part
+                            if check.is_symlink(): raise ValueError("Symbolischer Link im Zielpfad erkannt.")
+                        if out.exists(): raise ValueError(f"Datei existiert bereits; Entpacken ohne Überschreiben abgebrochen: {out}")
+                        out.parent.mkdir(parents=True,exist_ok=True)
+                        with z.open(info) as src, out.open("xb") as dst: shutil.copyfileobj(src,dst)
+                        if info.create_system == 3:
+                            archived_mode=(info.external_attr >> 16) & 0o777
+                            if archived_mode: out.chmod(archived_mode)
+                        count += 1
+            elif ext == ".deb":
+                if shutil.which("dpkg-deb") is None: raise ValueError("dpkg-deb ist nicht installiert.")
+                if any(target.iterdir()): raise ValueError("DEB-Entpackziel muss leer sein; vorhandene Dateien bleiben unverändert.")
+                proc=subprocess.run(["dpkg-deb","-x",str(source),str(target)],capture_output=True,text=True,timeout=60)
+                if proc.returncode: raise ValueError("DEB konnte nicht extrahiert werden: "+(proc.stderr or proc.stdout)[:500])
+                count=sum(1 for x in target.rglob("*") if x.is_file())
+                total=sum(x.stat().st_size for x in target.rglob("*") if x.is_file())
+            else: raise ValueError("Nur ZIP- und DEB-Anhänge können entpackt werden.")
+            self._invalidate_project_build_state()
+            return {"extracted_to":str(target.relative_to(self.project_root)),"absolute_path":str(target),"files":count,"bytes":total,"project":str(self.project_root),"note":"Dateien wurden direkt im Projektordner entpackt, nicht installiert oder ausgeführt."}
         if name == "list_project_files":
             if not self.project_read_enabled:
                 raise ValueError("Projektzugriff ist nicht freigegeben. Bitte zuerst einen Projektordner auswählen und Lesen aktivieren.")
@@ -2914,6 +2975,8 @@ def _agent_run(url, token, model, messages, use_web, attachments, chat_id=None, 
         instructions += "\n\nVERBINDLICHER BUILD-/START-ABLAUF FÜR DIESEN AUFTRAG: Erkenne zuerst die ausdrücklich gewünschte Programmiersprache und Projektart aus dem Nutzerauftrag und den vorhandenen Projektdateien. Erfinde keine Sprach- oder Buildvorgabe. PYTHON: Erstelle ein normales Python-Projekt mit passenden .py-Dateien (typischer Einstiegspunkt main.py); erstelle KEINE CMakeLists.txt und verwende KEIN CMake/g++/C++-Gerüst. Nach dem Schreiben und der automatischen Projektregistrierung check_project_python bzw. python3 -m py_compile main.py zur Syntaxprüfung verwenden. python3 main.py nur dann starten, wenn der Nutzer den Programmstart ausdrücklich verlangt hat. C++/CMAKE: Den bestehenden Ablauf unverändert beibehalten: Projektdateien schreiben, automatische Registrierung abwarten, analyze_project erfolgreich ausführen, cmake -S . -B build, danach bei Erfolg cmake --build build und nur bei Erfolg das konkrete Programm starten. Für GTK4/GTK3 CMake pkg_check_modules(... IMPORTED_TARGET ...) verwenden und nur tatsächlich verfügbare GUI-Bibliotheken nutzen. Jeder Werkzeugaufruf enthält genau EINEN Befehl; niemals Semikolon oder &&. Prüfe echte Werkzeugergebnisse und melde keine nicht ausgeführten Schritte als erfolgreich. Wenn die erforderliche Build-Freigabe fehlt, nichts ausführen und konkret auf die fehlende Freigabe hinweisen."
     
 
+    if tools.project_root and tools.project_write_enabled:
+        instructions += "\n\nANHÄNGE DIREKT INS PROJEKT: Bei einer ausdrücklichen Nutzeranweisung, einen Anhang in das ausgewählte Projekt zu übernehmen, verwende copy_attachment_to_project (Einzeldatei) oder extract_attachment_to_project (ZIP/DEB). Diese Werkzeuge schreiben direkt in den ausgewählten Projektordner; nicht erst in den Chat-Arbeitsbereich kopieren. Zielpfade relativ zum Projektstamm angeben. Vorhandene Dateien werden nicht überschrieben. Ohne ausdrücklichen Übernahmeauftrag Anhänge nur analysieren. Bei fehlender Projekt-Schreibfreigabe konkret darum bitten, sie zu aktivieren.\n"
     active_bilingual_task = _bilingualization_task_context(messages)
     instructions += """
 ARBEITSMODUS FÜR LOKALE PROJEKTE:
@@ -3294,6 +3357,8 @@ def _ollama_select_tools(latest_user_text, tools, has_attachments=False):
 
     if has_attachments or any(term in text for term in ("anhang", "angehängt", "angehaengt", "datei lesen", "dateien prüfen", "dateien pruefen")):
         selected.update({"list_attachments", "read_attachment", "extract_attachment_to_workspace", "copy_attachment_to_workspace"})
+        if tools.project_root and tools.project_write_enabled:
+            selected.update({"copy_attachment_to_project", "extract_attachment_to_project"})
 
     if any(term in text for term in ("zip", "archiv", "packe", "verpacke")):
         selected.add("create_zip")
