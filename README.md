@@ -1,6 +1,6 @@
-# LunaGPT 1.14.7
+# LunaGPT 1.14.8
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
-LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
+LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
 ![LunaGPT](lunagpt1.png)
 
@@ -8,7 +8,6 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 
 ## Funktionen
 - Ollama-Internetsuche: Originalfrage und SearXNG-Recherche werden getrennt übergeben; Suchtreffer bleiben Quellenmaterial im Systemkontext und verändern nicht die Nutzernachricht.
- 
 - Zweisprachiges Rechtsklick-Kontextmenü im Projektmanager-Editor (Deutsch/Englisch) mit Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen, Löschen und Alles auswählen.
 - Ausführliche integrierte Hilfe mit Schritt-für-Schritt-Anleitung für Chats, Arbeitsbereich, Projektstart und Paketierung
 - Projektpaketierung direkt im ausgewählten Projektordner: vorhandenes build_release.sh ohne sudo ausführen und ZIP/DEB anschließend prüfen
@@ -16,6 +15,8 @@ LunaGPT bietet ChatGPT-Anmeldung und Ollama Anmeldung, lokale Chat-Historie, Dat
 - Lokaler Projekt-Arbeitsmodus mit Analyse, gezielter Mehrdatei-Bearbeitung, Sicherungen und Syntaxprüfung
 - Anmeldung über „Mit ChatGPT anmelden“ im Browser
 - Anmeldung über Ollama möglich.
+- GitHub Copilot als dritter KI-Anbieter mit separater Modellwahl, Allgemein- und Programmiermodus sowie den vorhandenen LunaGPT-Dateiwerkzeugen.
+- GitHub-Copilot-Programmieraufträge verwenden den einstellbaren Programmiermodus-Timeout statt des SDK-Standardlimits von 60 Sekunden; bereits empfangene finale Antworten werden auch dann übernommen, wenn das nachgelagerte `session.idle`-Ereignis ausbleibt.
 - Lokale Chat-Historie und Datei-Anhänge
 - Hybride lokale Gedächtnissuche für Global Memory und Chat Memory: direkte Stichworttreffer werden mit Synonym- und Wortstammerweiterung kombiniert und nach Relevanz bewertet.
 - Ollama-Gedächtnispriorität: passende Einträge aus Global Memory und Chat Memory werden vor allgemeinem Modellwissen geprüft und bei Antworten sowie Projektentscheidungen vorrangig berücksichtigt.
@@ -94,6 +95,118 @@ Before answering, Ollama checks the supplied entries from Global Memory and the 
 - A clear, explicitly newer user correction updates older memories. If a conflict cannot be resolved reliably, Ollama should ask instead of guessing.
 - General model knowledge must not silently replace saved user facts or confirmed project decisions.
 - System and safety rules remain higher priority; saved content does not bypass safety boundaries or required user approval.
+
+
+## Bildanalyse mit GitHub Copilot
+
+Im Copilot-Programmiermodus können Bildanhänge (PNG, JPG/JPEG, WebP und GIF) mit einer Nachricht übertragen werden. LunaGPT verwendet dafür die nativen Datei- bzw. Blob-Anhänge des Copilot-SDK. Das ausgewählte Copilot-Modell muss Vision unterstützen; die verfügbaren Fähigkeiten und Bildgrenzen hängen vom Modell ab. Für Screenshots von Fehlermeldungen oder gewünschten Benutzeroberflächen kann der Bildinhalt direkt in den Programmierauftrag einbezogen werden.
+
+## GitHub Copilot (dritter KI-Anbieter)
+
+**Kommunikationsprotokoll:** Im Programmiermodus zeigt LunaGPT für GitHub Copilot – wie bei Ollama – die ausgehenden Aufträge, verfügbaren Werkzeuge, SDK-Ereignisse, Werkzeugaufrufe mit Argumenten und Ergebnissen sowie Antworten und Fehler direkt im Chat an. Die Einträge bleiben im Chatverlauf gespeichert.
+
+
+LunaGPT kann neben GPT und Ollama das offizielle GitHub Copilot SDK verwenden. Copilot besitzt einen getrennten Anbieterpfad für den Allgemein- und Programmiermodus. Der vorbereitete Chatkontext (bis zu 20 Beiträge sowie passende Einträge aus Global Memory und Chat Memory) wird übergeben. Im Programmiermodus stehen die vorhandenen LunaGPT-AgentTools zur Verfügung; Datei- und Buildzugriffe bleiben an die in LunaGPT erteilten Projektfreigaben gebunden.
+
+**Wichtig: Es sind zwei getrennte Komponenten erforderlich.**
+
+1. **GitHub Copilot CLI** für die Anmeldung mit dem GitHub-Konto.
+2. **Python Copilot SDK samt Laufzeit** für die Verbindung aus LunaGPT heraus.
+
+### 1. GitHub Copilot CLI installieren (Raspberry Pi / Debian ARM64)
+
+Die offizielle GitHub-Installationsroutine erkennt `aarch64`/`arm64` automatisch und installiert die passende Linux-ARM64-Version. Im Terminal ausführen:
+
+```bash
+curl -fsSL https://gh.io/copilot-install | bash
+```
+
+Die CLI wird standardmäßig unter `~/.local/bin/copilot` installiert. Falls `~/.local/bin` noch nicht im PATH liegt, das Terminal neu öffnen oder den Pfad ergänzen:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Alternativ kann die CLI über npm installiert werden; dafür ist Node.js 22 oder neuer erforderlich:
+
+```bash
+npm install -g @github/copilot
+```
+
+### 2. Mit GitHub anmelden
+
+Das Anmeldeskript von LunaGPT startet die **eigenständige GitHub Copilot CLI**. Es darf nicht mit dem gleichnamigen Kompatibilitätsprogramm aus dem SDK-Laufzeitcache verwechselt werden.
+
+```bash
+sh /usr/share/doc/lunagpt/login_copilot.sh
+```
+
+Beim ersten Start in der Copilot CLI den Befehl `/login` eingeben und den angezeigten Browser- bzw. Gerätecode-Schritten folgen. Danach die CLI mit `/exit` beenden. Die Anmeldung wird von der CLI gespeichert und vom SDK verwendet.
+
+Falls unter Linux kein System-Schlüsselbund verfügbar ist, kann die CLI eine Speicherung in `~/.copilot/config.json` anbieten. Diese Datei enthält Anmeldedaten und muss entsprechend geschützt werden. Alternativ unterstützt GitHub die Umgebungsvariablen `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` oder `GITHUB_TOKEN` mit einem geeigneten Token.
+
+### 3. Python-SDK und Laufzeit installieren
+
+```bash
+python3 -m pip install --user --break-system-packages microsoft-copilot-sdk
+python3 -m copilot download-runtime --in-process
+```
+
+### 3a. SDK-Verbindung testen
+
+Nach erfolgreicher CLI-Anmeldung und Installation der Laufzeit kann die Verbindung unabhängig von LunaGPT geprüft werden. Der Test verwendet den In-Process-Modus des SDK und erstellt eine kurze Sitzung:
+
+```bash
+python3 - <<'PY'
+import asyncio
+from copilot import CopilotClient, RuntimeConnection
+
+async def main():
+    client = CopilotClient(
+        mode="coding-agent",
+        runtime=RuntimeConnection.for_inprocess()
+    )
+    await client.start()
+    try:
+        session = await client.create_session(model="auto")
+        response = await session.send_and_wait(
+            "Antworte nur mit: Copilot funktioniert!"
+        )
+        print(response.data.content)
+    finally:
+        await client.stop()
+
+asyncio.run(main())
+PY
+```
+
+Bei erfolgreicher Verbindung erscheint als Antwort `Copilot funktioniert!`. Der Parameter `mode="coding-agent"` ist beim verwendeten SDK 2.x für den Client erforderlich. Wenn der Test fehlschlägt, zuerst die CLI-Anmeldung, die SDK-Installation und den Runtime-Download prüfen; LunaGPT selbst muss für diesen Test nicht gestartet sein.
+
+Das SDK und seine Laufzeit werden bewusst nicht automatisch durch das DEB installiert. So bleiben die normalen LunaGPT-Abhängigkeiten unverändert und die zusätzliche Laufzeit wird nur bei Bedarf geladen.
+
+### 4. In LunaGPT verwenden
+
+**Dateizugriff und Berechtigungen:** Wenn links kein Projektordner ausgewählt ist, legt Copilot neue Projekte im chatbezogenen LunaGPT-Arbeitsbereich an (z. B. `Ampel/main.py`). Dafür sind die drei Projektfreigaben nicht erforderlich. Die Werkzeuge für einen ausgewählten lokalen Projektordner werden nur angeboten, wenn dieser Ordner tatsächlich ausgewählt ist; Lesen, Ändern und Ausführen richten sich nach den jeweiligen Freigaben. Copilot erhält nicht mehr pauschal alle Projektwerkzeuge, sondern nur die für die aktuelle Aufgabe passenden.
+
+LunaGPT erstellt den gewählten Copilot-Sitzungsordner vor dem Sitzungsstart, weil das SDK ein bereits existierendes `working_directory` verlangt. Falls kein gültiger Projektordner ausgewählt ist, wird der chatbezogene LunaGPT-Arbeitsordner verwendet.
+
+LunaGPT startet das SDK im `coding-agent`-Modus mit der In-Process-Runtime. Dieser Modus verwendet die von `copilot login` gespeicherten GitHub-Zugangsdaten wie im erfolgreichen Einzeltest. Die Sitzung gibt über `ToolSet().add_custom("*")` ausdrücklich LunaGPTs registrierte AgentTools frei. Ein SDK-Permission-Handler bestätigt die Ausführung dieser benutzerdefinierten Werkzeuge, da das SDK Aufrufe ohne Handler standardmäßig blockiert. Die eigentlichen Berechtigungen bleiben dabei vollständig in LunaGPT: Jedes Projektwerkzeug prüft weiterhin die aktivierten Lese-, Schreib- und Ausführungsfreigaben sowie den erlaubten Projektpfad. Es werden keine zusätzlichen CLI-Shell- oder Dateisystemwerkzeuge freigegeben. Das SDK nutzt standardmäßig das Copilot-Benutzerverzeichnis `~/.copilot`, in dem die GitHub Copilot CLI die Anmeldung speichert. Die CLI selbst muss nach dem Login nicht dauerhaft geöffnet bleiben. Das aktive Projekt-Arbeitsverzeichnis wird separat an die Copilot-Sitzung übergeben.
+
+
+In LunaGPT den Anbieter **GitHub Copilot** in der Anbieter-Auswahl bzw. unter **Einstellungen → KI-Anbieter** auswählen. `auto` ist die Standard-Modellauswahl; ein anderer Modellname kann eingetragen werden, sofern er für das angemeldete GitHub-Konto verfügbar ist. Modellangebot, Nutzungsgrenzen und Kontingent richten sich nach dem GitHub-Copilot-Tarif und den Kontoeinstellungen.
+
+**Fehlerbehebung**
+
+- `copilot-runtime: unsupported argument 'login'`: Es wurde versehentlich die SDK-Kompatibilitätslaufzeit statt der eigenständigen Copilot CLI gestartet. Die CLI wie oben installieren und anschließend das LunaGPT-Anmeldeskript erneut ausführen.
+- `copilot: command not found`: Prüfen, ob `~/.local/bin` im `PATH` enthalten ist; gegebenenfalls das Terminal neu öffnen.
+- Keine Anmeldung möglich: GitHub-Copilot-Abonnement und gegebenenfalls die Copilot-CLI-Richtlinie der Organisation prüfen.
+- SDK-Laufzeit fehlt: Schritt 3 erneut ausführen.
+
+Offizielle Dokumentation:
+- Installation: https://docs.github.com/de/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli
+- Anmeldung: https://docs.github.com/de/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli
+- Copilot SDK: https://github.com/github/copilot-sdk
+
 
 ## Optionale Internetsuche für Ollama
 - Im Chat kann die **Internetsuche** für eine einzelne Nachricht über das Kontrollkästchen neben „Senden“ eingeschaltet werden. Standardmäßig ist sie ausgeschaltet und wird nach dem Senden wieder deaktiviert.
@@ -476,7 +589,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.14.7_all.deb
+sudo apt install ./lunagpt_1.14.8_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -561,14 +674,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.14.4_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.14.8_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.14.7_all.deb
-dpkg-deb -c dist/lunagpt_1.14.7_all.deb
+dpkg-deb -I dist/lunagpt_1.14.8_all.deb
+dpkg-deb -c dist/lunagpt_1.14.8_all.deb
 ```
 
 ## Projektstruktur

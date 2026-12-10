@@ -1,0 +1,2 @@
+# Optionale Abhängigkeit für den GitHub-Copilot-Anbieter
+microsoft-copilot-sdk

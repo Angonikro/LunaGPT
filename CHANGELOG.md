@@ -1,5 +1,42 @@
 # Änderungsprotokoll
 
+## 1.14.8 – GitHub Copilot als dritten KI-Anbieter - Copilot-Abschluss-/Timeout-Korrektur
+- GitHub Copilot als dritten KI-Anbieter neben GPT und Ollama ergänzt; Anbieterwechsel ist in Einstellungen und Chat-Kopfzeile verfügbar.
+- Copilot verwendet das offizielle Microsoft/GitHub Copilot SDK mit GitHub-Kontoanmeldung und frei wählbarem Modell (`auto` als Standard).
+- Allgemein- und Programmiermodus verwenden den getrennten Copilot-Kommunikationspfad.
+- Die letzten bis zu 20 Chatbeiträge sowie der bereits vorbereitete Global-Memory- und Chat-Memory-Kontext werden an Copilot übergeben.
+- Im Programmiermodus werden die vorhandenen LunaGPT-AgentTools verwendet; Lese-, Schreib- und Buildzugriffe bleiben an die bestehenden Projektfreigaben gebunden.
+- Copilot-SDK-Telemetrie wird standardmäßig deaktiviert. Das SDK und seine native Laufzeit müssen einmalig separat installiert werden; sie werden nicht per DEB-Postinst oder automatisch nachgeladen.
+- GitHub Copilot wartet nun mit dem in LunaGPT eingestellten Programmiermodus-Timeout (5–30 Minuten) statt mit dem SDK-Standardlimit von 60 Sekunden.
+- Wenn die finale Assistant-Antwort bereits eingetroffen ist, aber das SDK anschließend kein `session.idle` meldet, wird die fertige Antwort übernommen statt fälschlich ein Timeout anzuzeigen.
+- Bei echtem Timeout ohne finale Antwort erscheint eine verständliche Meldung mit Hinweis, den Projektordner zu prüfen.
+# Bildanalyse mit GitHub Copilot
+- Bildanhänge (PNG, JPG/JPEG, WebP und GIF) werden als native Datei- oder Blob-Anhänge an Copilot-Sitzungen übergeben.
+- Copilot erhält einen ausdrücklichen Hinweis, angehängte Bilder bei der Analyse zu berücksichtigen und nicht sichtbare Bilder nicht zu erraten.
+- Die Bildverarbeitung bleibt vom Vision-Support des jeweils ausgewählten Copilot-Modells abhängig.
+# Diagnoseausgaben schaltbar
+- In den Einstellungen können Ollama- und GitHub-Copilot-Diagnoseausgaben unabhängig voneinander ein- und ausgeschaltet werden.
+- Beide Optionen sind standardmäßig deaktiviert; dadurch werden keine ausführlichen Protokolleinträge im Chat angezeigt oder gespeichert.
+- Bei aktivierter Diagnose werden die jeweiligen Kommunikationsereignisse weiterhin im Programmiermodus angezeigt und im Chat gespeichert.
+- Die normale Fehlerbehandlung und Fehlermeldungen bleiben unabhängig von den Diagnose-Schaltern aktiv.
+# GitHub-Copilot-Kommunikationsprotokoll wie bei Ollama
+- GitHub Copilot verwendet jetzt dieselbe Protokollanzeige und dauerhafte Chat-Speicherung wie Ollama.
+- Ausgehender Auftrag mit Modell, Arbeitsverzeichnis, Projektfreigaben, Systemanweisung, Prompt und bereitgestellten Werkzeugen wird protokolliert.
+- Eingehende SDK-Ereignisse werden – soweit das installierte Copilot-SDK sie bereitstellt – mit Rohdaten erfasst.
+- Werkzeugaufrufe, Argumente, Ergebnisse und Fehler werden einzeln im Chat protokolliert.
+- Antwort, Abschluss und Fehler werden ebenfalls als Kommunikationsprotokoll gespeichert und im Programmiermodus angezeigt.
+- Die bestehende Protokollanzeige wird auch für GitHub Copilot verwendet; Ollama bleibt unverändert.
+- GitHub-Copilot-Werkzeugaufrufe repariert: Das SDK erhält jetzt einen expliziten Permission-Handler, damit benutzerdefinierte LunaGPT-Werkzeuge nicht mehr mit „Permission denied and could not request permission from user“ blockiert werden.
+- Die SDK-Freigabe ersetzt keine LunaGPT-Projektfreigaben: Lesen, Schreiben und Ausführen werden weiterhin für jeden Werkzeugaufruf durch `AgentTools` geprüft; Pfade bleiben auf den ausgewählten Projektordner begrenzt.
+- Copilot verwendet jetzt dieselbe aufgabenbezogene Auswahl der Dateiwerkzeuge wie Ollama. Ohne ausgewählten Projektordner schreibt es ausschließlich in den Chat-Arbeitsbereich; Projektwerkzeuge werden nur bei vorhandenem Projektkontext und passenden Freigaben angeboten.
+- Copilot-Sitzungsstart repariert: LunaGPT legt den chatbezogenen Arbeitsordner vor `create_session` an und übergibt nur einen existierenden Projekt- oder Chat-Arbeitsordner als `working_directory`.
+- Copilot-Sitzung ergänzt um eine explizite `ToolSet().add_custom("*")`-Allowlist für LunaGPTs registrierte AgentTools.
+- GitHub-Copilot-Verbindungsfehler behoben: Der SDK-Client verwendet `mode="coding-agent"` mit `RuntimeConnection.for_inprocess()`, damit die von `copilot login` gespeicherten GitHub-Zugangsdaten wie im erfolgreichen Einzeltest automatisch erkannt werden.
+- Die gespeicherte Anmeldung der eigenständigen GitHub Copilot CLI wird vom SDK wiederverwendet; die CLI muss während der LunaGPT-Nutzung nicht geöffnet bleiben.
+- README um die gemeinsame Nutzung des Copilot-Anmeldeverzeichnisses und die Trennung vom Projekt-Arbeitsverzeichnis ergänzt.
+- README ergänzt: vollständige CLI-Anmeldung, SDK-/Runtime-Installation und eigenständiger Verbindungstest mit `mode="coding-agent"`; erfolgreicher Test gibt `Copilot funktioniert!` aus.
+- Copilot-Anmeldehilfe korrigiert: Das Skript startet die eigenständige GitHub Copilot CLI statt der nicht loginfähigen SDK-Kompatibilitätslaufzeit. Die README enthält jetzt die vollständige Einrichtung für Debian/Raspberry Pi ARM64 einschließlich CLI-Installation, `/login`, SDK-Laufzeit und Fehlerbehebung.
+
 ## Version 1.14.7
 
 - Ollama erhält zusätzlich die letzten bis zu 20 Benutzer- und Assistentennachrichten des aktuellen Chats, für ein natürlicheres chatt Gefühl.

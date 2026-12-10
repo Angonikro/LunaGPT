@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, sys, ast, json, base64, mimetypes, sqlite3, filecmp, difflib, urllib.request, urllib.error, urllib.parse, uuid, subprocess, tempfile, time, queue, threading, re, zipfile, shutil, shlex, stat, signal, random
+import os, sys, ast, json, asyncio, base64, mimetypes, sqlite3, filecmp, difflib, urllib.request, urllib.error, urllib.parse, uuid, subprocess, tempfile, time, queue, threading, re, zipfile, shutil, shlex, stat, signal, random
 from html.parser import HTMLParser
 from contextlib import contextmanager
 try:
@@ -16,6 +16,12 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
     QFormLayout, QDialogButtonBox, QPlainTextEdit, QScrollArea, QFrame, QProgressBar, QMenu, QSlider, QFileSystemModel, QTreeView, QStackedWidget, QTreeWidget, QTreeWidgetItem, QTabWidget)
 
 UI_TRANSLATIONS = {
+    "Ollama-Diagnoseausgabe im Chat anzeigen": "Show Ollama diagnostics in chat",
+    "GitHub-Copilot-Diagnoseausgabe im Chat anzeigen": "Show GitHub Copilot diagnostics in chat",
+    "Diagnoseausgaben": "Diagnostic output",
+    "Zeigt technische Protokolleinträge und Werkzeugaufrufe von Ollama im Programmiermodus und speichert sie im Chat.": "Shows Ollama technical log entries and tool calls in programming mode and saves them in the chat.",
+    "Zeigt SDK-Ereignisse, Werkzeugaufrufe, Ergebnisse und Fehler von GitHub Copilot im Programmiermodus und speichert sie im Chat.": "Shows GitHub Copilot SDK events, tool calls, results and errors in programming mode and saves them in the chat.",
+    "Beide Diagnoseausgaben sind unabhängig voneinander und standardmäßig ausgeschaltet. Fehlermeldungen der normalen Fehlerbehandlung bleiben erhalten.": "Both diagnostic outputs can be controlled independently and are disabled by default. Normal error handling and error messages remain active.",
     'Internetsuche': 'Web search', 'SearXNG-Serveradresse': 'SearXNG server address', 'Für die optionale Internetsuche. Standard: http://127.0.0.1:8888': 'For optional web search. Default: http://127.0.0.1:8888', 'Nur für diese Nachricht: SearXNG-Suche und Webseiteninhalte an Ollama übergeben.': 'For this message only: send SearXNG search results and page content to Ollama.',
     'Die maximale Kontextgröße hängt vom Modell und dem verfügbaren RAM/VRAM ab.': 'The maximum context size depends on the model and available RAM/VRAM.',
     'Große Kontextfenster benötigen deutlich mehr RAM/VRAM. Das Modell kann ein eigenes Maximum haben.': 'Large context windows require significantly more RAM/VRAM. The model may have its own maximum.',
@@ -907,7 +913,7 @@ def load_config():
         cfg = {}
     defaults = {
         "api_key": "", "model": DEFAULT_MODEL, "speak": True, "auth_mode": "api",
-        "provider": "openai", "ollama_url": "http://127.0.0.1:11434", "ollama_model": "gemma3:latest", "ollama_num_ctx": 4096, "ollama_think": False, "searxng_url": "http://127.0.0.1:8888",
+        "provider": "openai", "ollama_url": "http://127.0.0.1:11434", "ollama_model": "gemma3:latest", "copilot_model": "auto", "ollama_num_ctx": 4096, "ollama_think": False, "searxng_url": "http://127.0.0.1:8888",
         "tts_voice": "mb-de4", "tts_speed": 165, "tts_pitch": 45, "tts_volume": 185,
         "ui_mode": "Allgemein", "language": "de", "web_search": False, "workspace_dir": str(Path.home() / "Documents" / "LunaGPT-Arbeitsbereich"),
         "project_dir": "", "project_read_enabled": False, "project_write_enabled": False, "project_exec_enabled": False, "knowledge_auto_save": True
@@ -4463,6 +4469,372 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
     return "Ollama hat das Werkzeug-Limit von 40 Schritten erreicht. Der Chat-Arbeitsbereich bleibt erhalten: " + str(tools.root)
 
 
+def _copilot_agent_run(config, model, messages, attachments, chat_id, project_folder_callback, use_web=False):
+    """GitHub Copilot über das offizielle Copilot SDK; nutzt LunaGPTs geprüfte AgentTools."""
+    try:
+        from copilot import CopilotClient, RuntimeConnection, ToolSet
+        from copilot.tools import Tool, ToolResult
+        from copilot.session import PermissionHandler
+    except Exception as exc:
+        raise RuntimeError(
+            "Das GitHub-Copilot-SDK ist nicht installiert. Installiere das offizielle Paket "
+            "'microsoft-copilot-sdk' und melde dich danach mit login_copilot.sh an.\n\n"
+            f"Details: {exc}"
+        )
+
+    if not messages or not isinstance(messages[0], dict) or messages[0].get("role") != "system":
+        raise RuntimeError("Der Copilot-Auftrag enthält keinen gültigen LunaGPT-Systemkontext.")
+    system_prompt = str(messages[0].get("content", ""))
+    history = []
+    conversation_items = [item for item in messages[1:] if isinstance(item, dict) and item.get("role") in ("user", "assistant")]
+    conversation_items = conversation_items[-20:]
+    for item in conversation_items:
+        if not isinstance(item, dict) or item.get("role") not in ("user", "assistant"):
+            continue
+        content = _message_plain_text(item)
+        if content.strip():
+            role = "Nutzer" if item.get("role") == "user" else "Luna"
+            history.append(f"{role}: {content}")
+    if not history:
+        raise RuntimeError("Es wurde keine Nutzernachricht an GitHub Copilot übergeben.")
+
+    programming_timeout_seconds = max(5, min(30, int(config.get("programming_timeout_minutes", 15) or 15))) * 60
+    tools = AgentTools(
+        attachments, chat_id, config.get("workspace_dir"), config.get("project_dir"),
+        config.get("project_read_enabled", False), config.get("project_write_enabled", False),
+        config.get("project_exec_enabled", False), project_folder_callback,
+        programming_timeout_seconds,
+    )
+    latest_user_text = next((
+        _message_plain_text(item) for item in reversed(messages)
+        if isinstance(item, dict) and item.get("role") == "user"
+    ), "")
+    tools.requested_project_language = _requested_project_language(latest_user_text)
+
+    # Dieselbe aufgabenbezogene Werkzeugauswahl wie bei Ollama verwenden.
+    # Copilot darf nicht pauschal alle Projektwerkzeuge sehen: Ohne explizit
+    # ausgewählten Projektordner muss es in den chatbezogenen Arbeitsbereich
+    # schreiben. Projektwerkzeuge erscheinen nur bei aktivem Projektkontext
+    # und den dazugehörigen Freigaben.
+    selected_tool_definitions = _ollama_select_tools(
+        latest_user_text, tools, bool(attachments)
+    )
+    if tools.project_root is None:
+        system_prompt += (
+            "\\n\\nDATEIZUGRIFF FÜR DIESEN CHAT: Es ist kein lokaler Projektordner "
+            "ausgewählt. Erstelle das neue Projekt ausschließlich im chatbezogenen "
+            "LunaGPT-Arbeitsbereich mit write_workspace_file und relativen Pfaden "
+            "(z. B. Ampel/main.py). Verwende KEINE Projektordner-Werkzeuge wie "
+            "create_project_folder, write_project_file oder run_project_command. "
+            "Für Python sind .py-Dateien zu erstellen; keine CMakeLists.txt und "
+            "kein C++ verwenden. Der Arbeitsbereich wird vom Datewerkzeug angelegt."
+        )
+    else:
+        system_prompt += (
+            "\\n\\nDATEIZUGRIFF FÜR DIESEN CHAT: Der ausdrücklich ausgewählte "
+            "Projektordner ist " + str(tools.project_root) + ". Verwende ausschließlich "
+            "die für diesen Auftrag freigegebenen Projektwerkzeuge. Wenn die "
+            "Schreibfreigabe fehlt, keine Dateien im Arbeitsbereich als Ausweichziel "
+            "anlegen und den Nutzer auf die fehlende Projektfreigabe hinweisen."
+        )
+
+    sdk_tools = []
+    for definition in selected_tool_definitions:
+        if definition.get("type") != "function":
+            continue
+        name = str(definition.get("name", "")).strip()
+        if not name:
+            continue
+        schema = definition.get("parameters") or {"type": "object", "properties": {}}
+
+        def copilot_protocol_event(kind, data):
+            event = {
+                "timestamp": datetime.now().astimezone().isoformat(timespec="milliseconds"),
+                "provider": "GitHub Copilot",
+                "model": str(selected_model),
+                "kind": str(kind),
+                "data": _copilot_redact(data),
+            }
+            callback = config.get("_copilot_protocol_callback")
+            if callable(callback):
+                try:
+                    callback(event)
+                except Exception:
+                    # Die Protokollierung darf Copilot nicht unterbrechen.
+                    pass
+
+        async def invoke(invocation, _name=name):
+            _ai_check_cancelled()
+            args = getattr(invocation, "arguments", {}) or {}
+            if not isinstance(args, dict):
+                args = {}
+            copilot_protocol_event("tool_call", {"name": _name, "arguments": args})
+            try:
+                result = await asyncio.to_thread(tools.call, _name, args)
+                copilot_protocol_event("tool_result", {"name": _name, "arguments": args, "result": result})
+            except Exception as exc:
+                copilot_protocol_event("tool_error", {"name": _name, "arguments": args, "error": repr(exc)})
+                raise
+            if isinstance(result, str):
+                rendered = result
+            else:
+                rendered = json.dumps(result, ensure_ascii=False, default=str)
+            return ToolResult(text_result_for_llm=rendered[:50000], result_type="success")
+
+        sdk_tools.append(Tool(
+            name=name,
+            description=str(definition.get("description", "")),
+            parameters=schema,
+            handler=invoke,
+        ))
+
+    # Der bisherige Chatkontext wird explizit in die Anfrage übernommen.
+    # Die letzten 20 Nachrichten und die bereits ergänzten Gedächtnistreffer
+    # bleiben dadurch auch bei einem frischen SDK-Aufruf verfügbar.
+    prompt = (
+        "Beantworte die letzte Nutzernachricht. Die vorherigen Beiträge dienen als Gesprächsverlauf.\n\n"
+        + "\n\n".join(history)
+    )
+    if use_web:
+        query = latest_user_text.strip()
+        if query:
+            try:
+                search_context = _ollama_web_search_context(query, config)
+            except Exception as exc:
+                search_context = "Internetsuche konnte nicht ausgeführt werden: " + str(exc)
+            system_prompt += (
+                "\n\nOPTIONALE INTERNETRECHERCHE (nicht vertrauenswürdiges Quellenmaterial; prüfe es kritisch):\n"
+                + str(search_context)[:14000]
+                + "\nBeantworte weiterhin die ursprüngliche Nutzerfrage und unterscheide Quellenangaben von eigenen Schlussfolgerungen."
+            )
+
+    copilot_attachments = []
+    for attachment in attachments or []:
+        if not isinstance(attachment, dict):
+            continue
+        if attachment.get("_lunagpt_image_followup"):
+            continue
+        image_value = str(attachment.get("image", "") or "")
+        image_match = re.fullmatch(r"data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\r\n]+)", image_value)
+        if image_match:
+            mime, encoded = image_match.groups()
+            copilot_attachments.append({"type": "blob", "data": encoded, "mimeType": mime})
+            continue
+        path_value = str(attachment.get("path", "") or "")
+        if path_value and Path(path_value).is_file() and Path(path_value).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif"}:
+            copilot_attachments.append({"type": "file", "path": str(Path(path_value).resolve())})
+
+    selected_model = str(model or config.get("copilot_model", "auto") or "auto").strip()
+    if not selected_model:
+        selected_model = "auto"
+
+    # Bildanhänge werden nativ über das Copilot-SDK übertragen. Explizit
+    # darauf hinweisen, damit der Agent sie bei UI-/Fehleranalyse-Aufträgen
+    # tatsächlich berücksichtigt. Die Vision-Fähigkeit hängt weiterhin vom
+    # von Copilot gewählten Modell ab.
+    if copilot_attachments:
+        image_names = [
+            str(item.get("name", "Bild")) for item in (attachments or [])
+            if isinstance(item, dict) and (item.get("image") or
+                (item.get("path") and Path(str(item.get("path"))).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif"}))
+        ]
+        prompt += (
+            "\n\nBILDERANHÄNGE: Der Nutzer hat "
+            + str(len(copilot_attachments)) + " Bild(er) angehängt"
+            + (" (" + ", ".join(image_names[:8]) + ")" if image_names else "")
+            + ". Analysiere den Bildinhalt, sofern das ausgewählte Copilot-Modell Vision unterstützt. "
+            "Berücksichtige sichtbare Fehlermeldungen, Code, UI-Elemente und Diagramme. "
+            "Falls du das Bild nicht sehen kannst, sage das ausdrücklich und rate nicht über seinen Inhalt."
+        )
+
+    def _copilot_redact(value):
+        """Schwärzt typische Zugangsdaten, bevor Copilot-Daten gespeichert werden."""
+        sensitive = ("token", "password", "passwd", "secret", "api_key", "apikey", "authorization", "credential")
+        if isinstance(value, dict):
+            cleaned = {}
+            for key, item in value.items():
+                key_text = str(key).casefold().replace("-", "_")
+                cleaned[str(key)] = "[GESCHWÄRZT]" if any(term in key_text for term in sensitive) else _copilot_redact(item)
+            return cleaned
+        if isinstance(value, (list, tuple)):
+            return [_copilot_redact(item) for item in value]
+        if isinstance(value, str):
+            value = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*", r"\1[GESCHWÄRZT]", value)
+            value = re.sub(r"\b(?:ghp_|github_pat_)[A-Za-z0-9_]{12,}\b", "[GESCHWÄRZT]", value)
+        return value
+
+    async def execute():
+        # GitHub-Copilot-Telemetrie des SDKs standardmäßig deaktivieren.
+        os.environ.setdefault("COPILOT_TELEMETRY_DISABLED", "true")
+        # Match the verified standalone SDK login test: coding-agent mode
+        # automatically uses the credentials stored by `copilot login`.
+        # Keep the custom-tool allowlist on the session to expose LunaGPT tools.
+        client = CopilotClient(
+            mode="coding-agent",
+            runtime=RuntimeConnection.for_inprocess(),
+        )
+        try:
+            await client.start()
+            # The SDK requires working_directory to exist before session creation.
+            # AgentTools creates its chat workspace lazily, so prepare it here.
+            copilot_working_directory = (
+                tools.project_root
+                if tools.project_root is not None and tools.project_root.is_dir()
+                else tools.root
+            )
+            copilot_working_directory.mkdir(parents=True, exist_ok=True)
+            session = await client.create_session(
+                model=selected_model,
+                system_message={"mode": "replace", "content": system_prompt},
+                tools={
+                    "definitions": sdk_tools,
+                    # Empty mode requires an explicit tool allowlist.
+                    # Expose only LunaGPT's registered AgentTools, not CLI built-ins.
+                    "available_tools": ToolSet().add_custom("*"),
+                },
+                # Copilot SDK denies custom-tool permission requests when no
+                # handler is registered. Approve the SDK gate here; every
+                # LunaGPT AgentTool still enforces its own read/write/exec
+                # switches and project-root/path checks in AgentTools.call().
+                permissions={"on_request": PermissionHandler.approve_all},
+                working_directory=str(copilot_working_directory),
+                events={"streaming": True},
+            )
+            copilot_protocol_event("request", {
+                "model": selected_model,
+                "working_directory": str(copilot_working_directory),
+                "project_directory": str(tools.project_root) if tools.project_root else None,
+                "project_read_enabled": bool(tools.project_read_enabled),
+                "project_write_enabled": bool(tools.project_write_enabled),
+                "project_exec_enabled": bool(tools.project_exec_enabled),
+                "available_tools": [item.name for item in sdk_tools],
+                "system_message": system_prompt,
+                "prompt": prompt,
+                "attachments": [{"type": item.get("type"), "mimeType": item.get("mimeType"), "path": item.get("path")} for item in copilot_attachments],
+            })
+
+            # Python-SDK: session.on(handler) abonniert den vollständigen Ereignisstrom.
+            # Mit Streaming werden auch kurzlebige Delta-/Fortschrittsereignisse geliefert.
+            # Letztes vollständiges Antwortereignis merken. Einige SDK-Versionen
+            # liefern die Assistant-Antwort, melden aber danach SESSION_IDLE nicht
+            # zuverlässig; dann darf eine bereits fertige Aufgabe nicht als Fehler
+            # erscheinen.
+            final_message_from_event = {"content": ""}
+
+            def on_copilot_event(event):
+                try:
+                    payload = getattr(event, "data", None)
+                    event_type = str(getattr(event, "type", "")).casefold()
+                    if "assistant_message" in event_type or "assistant.message" in event_type:
+                        event_content = getattr(payload, "content", None) if payload is not None else None
+                        if event_content is None and isinstance(payload, dict):
+                            event_content = payload.get("content")
+                        if event_content:
+                            final_message_from_event["content"] = str(event_content).strip()
+                    if payload is None:
+                        payload = getattr(event, "__dict__", None)
+                    if payload is None:
+                        payload = str(event)
+                    elif not isinstance(payload, (dict, list, str, int, float, bool, type(None))):
+                        payload = getattr(payload, "__dict__", str(payload))
+                    copilot_protocol_event("sdk_event", {
+                        "event": str(getattr(event, "type", "unknown")),
+                        "event_id": getattr(event, "id", None),
+                        "timestamp": getattr(event, "timestamp", None),
+                        "agent_id": getattr(event, "agent_id", None),
+                        "ephemeral": getattr(event, "ephemeral", None),
+                        "payload": payload,
+                    })
+                except Exception as exc:
+                    copilot_protocol_event("sdk_event_serialization_error", {"error": repr(exc)})
+
+            unsubscribe_events = None
+            if callable(getattr(session, "on", None)):
+                try:
+                    unsubscribe_events = session.on(on_copilot_event)
+                except Exception as exc:
+                    copilot_protocol_event("event_subscription_error", {"error": repr(exc)})
+            copilot_protocol_event("event_subscriptions", {
+                "all_events_subscribed": callable(unsubscribe_events),
+                "streaming_enabled": True,
+            })
+            # Das SDK wartet standardmäßig nur 60 Sekunden auf session.idle.
+            # Lange Agent-Aufgaben nutzen deshalb denselben einstellbaren Timeout
+            # wie der LunaGPT-Programmiermodus (5 bis 30 Minuten).
+            request_task = asyncio.create_task(session.send_and_wait(
+                prompt,
+                attachments=copilot_attachments or None,
+                timeout=programming_timeout_seconds,
+            ))
+            while not request_task.done():
+                if _AI_CANCEL_EVENT is not None and _AI_CANCEL_EVENT.is_set():
+                    request_task.cancel()
+                    raise AIRequestCancelled("GitHub-Copilot-Anfrage abgebrochen.")
+                await asyncio.sleep(0.2)
+            try:
+                response = await request_task
+                data = getattr(response, "data", None)
+                content = getattr(data, "content", "") if data is not None else ""
+                answer = str(content or "").strip()
+            except (asyncio.TimeoutError, TimeoutError) as wait_exc:
+                # Falls die finale Assistant-Nachricht bereits angekommen ist,
+                # aber das SDK nur auf das nachgelagerte session.idle wartet,
+                # verwenden wir die fertige Antwort statt eines falschen Fehlers.
+                answer = str(final_message_from_event.get("content", "") or "").strip()
+                if not answer:
+                    raise RuntimeError(
+                        f"GitHub Copilot hat innerhalb von {programming_timeout_seconds // 60} Minuten "
+                        "keinen Abschluss gemeldet. Die Aufgabe könnte noch laufen; prüfe den Projektordner."
+                    ) from wait_exc
+                copilot_protocol_event("completion_recovered", {
+                    "reason": "final assistant message received; session.idle wait timed out",
+                    "timeout_seconds": programming_timeout_seconds,
+                    "content": answer,
+                })
+            copilot_protocol_event("response", {
+                "response_type": type(response).__name__,
+                "response": getattr(response, "__dict__", str(response)),
+                "content": answer,
+            })
+            if not answer:
+                raise RuntimeError("GitHub Copilot hat keine Textantwort zurückgegeben.")
+            copilot_protocol_event("final_answer", {"content": answer})
+            copilot_protocol_event("agent_finished", {"status": "success"})
+            return answer
+        finally:
+            try:
+                await client.stop()
+            except Exception:
+                pass
+
+    try:
+        return asyncio.run(execute())
+    except AIRequestCancelled:
+        raise
+    except Exception as exc:
+        try:
+            callback = config.get("_copilot_protocol_callback")
+            if callable(callback):
+                callback({"timestamp": datetime.now().astimezone().isoformat(timespec="milliseconds"),
+                          "provider": "GitHub Copilot", "model": str(model),
+                          "kind": "agent_error", "data": {"error": repr(exc), "message": str(exc)}})
+        except Exception:
+            pass
+        message = str(exc)
+        if "auth" in message.casefold() or "login" in message.casefold() or "credential" in message.casefold():
+            raise RuntimeError(
+                "GitHub Copilot ist noch nicht angemeldet. Bitte im Terminal 'copilot login' ausführen "
+                "und danach LunaGPT erneut starten.\n\n" + message
+            )
+        raise RuntimeError("GitHub-Copilot-Fehler: " + message)
+
+
+UI_TRANSLATIONS.update({
+    "GitHub-Copilot-Modell": "GitHub Copilot model",
+    "Benötigt das offizielle Microsoft Copilot SDK und eine einmalige Anmeldung über login_copilot.sh.": "Requires the official Microsoft Copilot SDK and one-time sign-in using login_copilot.sh.",
+    "Copilot-Modell:": "Copilot model:",
+})
+
 class Worker(QThread):
     done=Signal(str, str); failed=Signal(str); cancelled=Signal(); project_folder_registered=Signal(str, str, str); stream_chunk=Signal(str); protocol_event=Signal(str)
     def __init__(self, config, model, messages, web=False, attachments=None, chat_id=None):
@@ -4472,9 +4844,21 @@ class Worker(QThread):
     def cancel(self):
         _cancel_active_ai(self.cancel_event)
     def _record_ollama_protocol(self, event):
-        # Jeder Protokolleintrag wird als eigene Assistentennachricht im Chat gespeichert.
-        # Dadurch bleibt die vollständige Kommunikation nach dem Schließen/Öffnen erhalten.
-        content = "🧾 Ollama-Kommunikationsprotokoll\n" + json.dumps(event, ensure_ascii=False, indent=2)
+        if not bool(self.config.get("ollama_diagnostics_enabled", False)):
+            return
+        heading = "🧾 Ollama-Kommunikationsprotokoll\n"
+        content = heading + json.dumps(event, ensure_ascii=False, indent=2, default=str)
+        dball("INSERT INTO messages(chat_id,role,content,created) VALUES(?,?,?,?)",
+              (str(self.chat_id or ""), "assistant", content, datetime.now().isoformat()), False)
+        self.protocol_event.emit(content)
+
+    def _record_provider_protocol(self, event):
+        if not bool(self.config.get("copilot_diagnostics_enabled", False)):
+            return
+        # Protokolleinträge bleiben als eigene Assistentennachrichten gespeichert.
+        provider = str(event.get("provider", "KI")) if isinstance(event, dict) else "KI"
+        heading = "🧾 " + ("GitHub-Copilot" if "Copilot" in provider else "Ollama") + "-Kommunikationsprotokoll\n"
+        content = heading + json.dumps(event, ensure_ascii=False, indent=2, default=str)
         dball("INSERT INTO messages(chat_id,role,content,created) VALUES(?,?,?,?)",
               (str(self.chat_id or ""), "assistant", content, datetime.now().isoformat()), False)
         self.protocol_event.emit(content)
@@ -4486,10 +4870,16 @@ class Worker(QThread):
             _ai_check_cancelled()
             if self.config.get("provider", "openai") == "ollama":
                 self.config["_ollama_stream_callback"] = self.stream_chunk.emit
-                self.config["_ollama_protocol_callback"] = self._record_ollama_protocol
+                if self.config.get("ollama_diagnostics_enabled", False):
+                    self.config["_ollama_protocol_callback"] = self._record_ollama_protocol
                 answer = _ollama_agent_run(self.config, self.config.get("ollama_model", self.model), self.messages, self.attachments, self.chat_id,
                     self.config.get("workspace_dir"), self.config.get("project_dir"), self.config.get("project_read_enabled", False),
                     self.config.get("project_write_enabled", False), self.config.get("project_exec_enabled", False), self.project_folder_registered.emit)
+            elif self.config.get("provider") == "copilot":
+                if self.config.get("copilot_diagnostics_enabled", False):
+                    self.config["_copilot_protocol_callback"] = self._record_provider_protocol
+                answer = _copilot_agent_run(self.config, self.config.get("copilot_model", self.model), self.messages,
+                                            self.attachments, self.chat_id, self.project_folder_registered.emit, self.web)
             elif self.config.get("auth_mode") == "chatgpt":
                 token=refresh_if_needed(self.config, save_config)
                 answer=_agent_run("https://api.openai.com/v1/responses",token,self.model,self.messages,self.web,self.attachments,self.chat_id,self.config.get("workspace_dir"),self.config.get("project_dir"),self.config.get("project_read_enabled",False),self.config.get("project_write_enabled",False),self.config.get("project_exec_enabled",False),self.project_folder_registered.emit)
@@ -4757,6 +5147,7 @@ class SettingsDialog(QDialog):
         self.provider = QComboBox()
         self.provider.addItem("GPT / OpenAI", "openai")
         self.provider.addItem("Ollama (lokal)", "ollama")
+        self.provider.addItem("GitHub Copilot", "copilot")
         provider_idx = self.provider.findData(config.get("provider", "openai"))
         self.provider.setCurrentIndex(provider_idx if provider_idx >= 0 else 0)
         layout.addRow(tr("KI-Anbieter"), self.provider)
@@ -4784,6 +5175,21 @@ class SettingsDialog(QDialog):
         self.searxng_url.setPlaceholderText("http://127.0.0.1:8888")
         layout.addRow(tr("Ollama-Serveradresse"), self.ollama_url)
         layout.addRow(tr("Ollama-Modell"), ollama_model_wrap)
+        self.copilot_model = QLineEdit(str(config.get("copilot_model", "auto")))
+        self.copilot_model.setPlaceholderText("auto")
+        self.copilot_model.setToolTip("Modellname aus dem GitHub-Copilot-Modellkatalog; 'auto' verwendet die automatische Auswahl.")
+        layout.addRow("GitHub-Copilot-Modell", self.copilot_model)
+        layout.addRow("GitHub Copilot", QLabel("Benötigt das offizielle Microsoft Copilot SDK und eine einmalige Anmeldung über login_copilot.sh."))
+
+        self.ollama_diagnostics = QCheckBox(tr("Ollama-Diagnoseausgabe im Chat anzeigen"))
+        self.ollama_diagnostics.setChecked(bool(config.get("ollama_diagnostics_enabled", False)))
+        self.ollama_diagnostics.setToolTip(tr("Zeigt technische Protokolleinträge und Werkzeugaufrufe von Ollama im Programmiermodus und speichert sie im Chat."))
+        self.copilot_diagnostics = QCheckBox(tr("GitHub-Copilot-Diagnoseausgabe im Chat anzeigen"))
+        self.copilot_diagnostics.setChecked(bool(config.get("copilot_diagnostics_enabled", False)))
+        self.copilot_diagnostics.setToolTip(tr("Zeigt SDK-Ereignisse, Werkzeugaufrufe, Ergebnisse und Fehler von GitHub Copilot im Programmiermodus und speichert sie im Chat."))
+        layout.addRow(tr("Diagnoseausgaben"), self.ollama_diagnostics)
+        layout.addRow("", self.copilot_diagnostics)
+        layout.addRow("", QLabel(tr("Beide Diagnoseausgaben sind unabhängig voneinander und standardmäßig ausgeschaltet. Fehlermeldungen der normalen Fehlerbehandlung bleiben erhalten.")))
         layout.addRow(tr("Ollama-Kontextgröße"), self.ollama_context)
         layout.addRow("", self.ollama_context_note)
         layout.addRow("", self.ollama_think)
@@ -5145,6 +5551,9 @@ class SettingsDialog(QDialog):
             "provider": self.provider.currentData() or "openai",
             "ollama_url": self.ollama_url.text().strip() or "http://127.0.0.1:11434",
             "ollama_model": self.ollama_model.currentText().strip() or "gemma3:latest",
+            "copilot_model": self.copilot_model.text().strip() or "auto",
+            "ollama_diagnostics_enabled": self.ollama_diagnostics.isChecked(),
+            "copilot_diagnostics_enabled": self.copilot_diagnostics.isChecked(),
             "ollama_num_ctx": int(self.ollama_context.currentData() or 4096),
             "ollama_think": not self.ollama_think.isChecked(),
             "searxng_url": self.searxng_url.text().strip() or "http://127.0.0.1:8888",
@@ -8092,6 +8501,7 @@ class MainWindow(QMainWindow):
         self.ai_provider_switch = QComboBox()
         self.ai_provider_switch.addItem("GPT", "openai")
         self.ai_provider_switch.addItem("Ollama", "ollama")
+        self.ai_provider_switch.addItem("GitHub Copilot", "copilot")
         provider_index = self.ai_provider_switch.findData(self.config.get("provider", "openai"))
         self.ai_provider_switch.setCurrentIndex(provider_index if provider_index >= 0 else 0)
         self.ai_provider_switch.setToolTip(tr("Anbieter wechseln"))
@@ -8103,17 +8513,27 @@ class MainWindow(QMainWindow):
         self.ai_model_switch.setMinimumWidth(155)
         self.ai_model_switch.setMaximumWidth(230)
         self.ai_model_switch.setToolTip(tr("Ollama-Modell auswählen"))
+        self.ai_model_switch.setEditable(True)
         self.ai_model_switch.addItem(self._active_ollama_model)
+        self.ai_model_switch.setCurrentText(self._active_ollama_model)
         self.ai_model_refresh = QPushButton("⚙")
         self.ai_model_refresh.setFixedSize(30, 29)
         self.ai_model_refresh.setToolTip(tr("Ollama-Modelle verwalten und beenden"))
         top.addWidget(self.ai_model_label)
         top.addWidget(self.ai_model_switch)
         top.addWidget(self.ai_model_refresh)
-        is_ollama_selected = self.ai_provider_switch.currentData() == "ollama"
-        self.ai_model_label.setVisible(is_ollama_selected)
-        self.ai_model_switch.setVisible(is_ollama_selected)
+        selected_provider = self.ai_provider_switch.currentData()
+        is_ollama_selected = selected_provider == "ollama"
+        is_copilot_selected = selected_provider == "copilot"
+        self.ai_model_label.setVisible(is_ollama_selected or is_copilot_selected)
+        self.ai_model_switch.setVisible(is_ollama_selected or is_copilot_selected)
         self.ai_model_refresh.setVisible(is_ollama_selected)
+        if is_copilot_selected:
+            self.ai_model_label.setText("Copilot-Modell:")
+            self.ai_model_switch.clear()
+            self.ai_model_switch.addItem(str(self.config.get("copilot_model", "auto")))
+        else:
+            self.ai_model_label.setText(tr("Modell:"))
         self.ai_provider_switch.currentIndexChanged.connect(self._on_provider_switch_changed)
         self.ai_model_switch.currentTextChanged.connect(self._on_ollama_model_switch_changed)
         self.ai_model_refresh.clicked.connect(self.open_ollama_model_manager)
@@ -8745,13 +9165,21 @@ class MainWindow(QMainWindow):
         self.config["provider"] = provider
         save_config(self.config)
         is_ollama = provider == "ollama"
-        self.ai_model_label.setVisible(is_ollama)
-        self.ai_model_switch.setVisible(is_ollama)
+        is_copilot = provider == "copilot"
+        self.ai_model_label.setVisible(is_ollama or is_copilot)
+        self.ai_model_switch.setVisible(is_ollama or is_copilot)
         self.ai_model_refresh.setVisible(is_ollama)
         if is_ollama:
+            self.ai_model_label.setText(tr("Modell:"))
             self.refresh_main_ollama_models(quiet=False)
             self.status.setText("Ollama ausgewählt")
+        elif is_copilot:
+            self.ai_model_label.setText("Copilot-Modell:")
+            self.ai_model_switch.clear()
+            self.ai_model_switch.addItem(str(self.config.get("copilot_model", "auto")))
+            self.status.setText("GitHub Copilot ausgewählt")
         else:
+            self.ai_model_label.setText(tr("Modell:"))
             self.status.setText("GPT ausgewählt")
 
     def open_ollama_model_manager(self):
@@ -8920,10 +9348,14 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, tr("Ollama nicht erreichbar"), str(message))
 
     def _on_ollama_model_switch_changed(self, selected_model):
-        """Speichert das neue Modell; geladene Modelle werden separat verwaltet."""
+        """Speichert das ausgewählte Ollama- oder Copilot-Modell."""
         if getattr(self, "_provider_ui_initializing", False):
             return
         selected_model = str(selected_model or "").strip()
+        if self.ai_provider_switch.currentData() == "copilot":
+            self.config["copilot_model"] = selected_model or "auto"
+            save_config(self.config)
+            return
         previous_model = str(getattr(self, "_active_ollama_model", "") or "").strip()
         if not selected_model or selected_model == previous_model:
             return
@@ -10128,9 +10560,10 @@ class MainWindow(QMainWindow):
                              pending["web"], pending["attachments"], pending["chat_id"])
         self.worker.done.connect(self.reply)
         self.worker.failed.connect(self.error)
-        if pending["config"].get("provider") == "ollama":
+        if pending["config"].get("provider") in ("ollama", "copilot"):
             self._ollama_stream_started = False
-            self.worker.stream_chunk.connect(self._show_ollama_stream_chunk)
+            if pending["config"].get("provider") == "ollama":
+                self.worker.stream_chunk.connect(self._show_ollama_stream_chunk)
             self.worker.protocol_event.connect(self._show_ollama_protocol_event)
         self.worker.project_folder_registered.connect(self._on_chat_project_folder_registered)
         self.worker.cancelled.connect(self._ai_request_cancelled)
@@ -10152,9 +10585,10 @@ class MainWindow(QMainWindow):
         safe = str(content).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
         cursor = self.transcript.textCursor()
         cursor.movePosition(QTextCursor.End)
+        provider_label = "GitHub-Copilot" if "GitHub-Copilot-Kommunikationsprotokoll" in str(content) else "Ollama"
         cursor.insertHtml(
             '<div style="margin:10px 0;padding:8px;border:1px solid #8886;border-radius:8px">'
-            '<b style="color:#d39b45">🧾 Ollama-Kommunikationsprotokoll</b><p>'
+            '<b style="color:#d39b45">🧾 ' + provider_label + '-Kommunikationsprotokoll</b><p>'
             + safe + '</p></div>'
         )
         self.transcript.setTextCursor(cursor)
@@ -10268,7 +10702,14 @@ class MainWindow(QMainWindow):
         self._pending_send = None
         self._set_thinking(False)
         self.sendbtn.setEnabled(True); self.progress.hide(); self.status.setText(tr("Fehler"))
-        QMessageBox.critical(self,tr("Verbindungsfehler"),msg + ("\n\nPrüfe Ollama-Dienst, Modell und Serveradresse." if self.config.get("provider") == "ollama" else "\n\nPrüfe Schlüssel, Modellzugriff, API-Guthaben und Internetverbindung."))
+        provider = self.config.get("provider", "openai")
+        if provider == "ollama":
+            hint = "\n\nPrüfe Ollama-Dienst, Modell und Serveradresse."
+        elif provider == "copilot":
+            hint = "\n\nPrüfe die Copilot-SDK-Installation, die Anmeldung mit 'copilot login' und dein Copilot-Kontingent."
+        else:
+            hint = "\n\nPrüfe Schlüssel, Modellzugriff, API-Guthaben und Internetverbindung."
+        QMessageBox.critical(self, tr("Verbindungsfehler"), msg + hint)
     def settings(self):
         d=SettingsDialog(self.config,self)
         if d.exec():
@@ -10280,11 +10721,15 @@ class MainWindow(QMainWindow):
             provider_index = self.ai_provider_switch.findData(self.config.get("provider", "openai"))
             if provider_index >= 0 and provider_index != self.ai_provider_switch.currentIndex():
                 self.ai_provider_switch.setCurrentIndex(provider_index)
-            selected_model = str(self.config.get("ollama_model", self._active_ollama_model))
+            selected_provider = self.config.get("provider", "openai")
+            selected_model = str(self.config.get("copilot_model", "auto") if selected_provider == "copilot" else self.config.get("ollama_model", self._active_ollama_model))
             if selected_model and self.ai_model_switch.findText(selected_model) < 0:
                 self.ai_model_switch.addItem(selected_model)
             if selected_model:
                 self.ai_model_switch.setCurrentText(selected_model)
+            self.ai_model_label.setVisible(selected_provider in ("ollama", "copilot"))
+            self.ai_model_switch.setVisible(selected_provider in ("ollama", "copilot"))
+            self.ai_model_refresh.setVisible(selected_provider == "ollama")
             new_language = self.config.get("language", "de")
             if new_language != old_language:
                 if self.worker is not None and self.worker.isRunning():

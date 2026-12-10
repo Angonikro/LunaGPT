@@ -1,5 +1,5 @@
 #!/bin/sh
-# LunaGPT release line 1.14.5; actual package version comes from lunagpt/version.py.
+# LunaGPT release line 1.14.8; actual package version comes from lunagpt/version.py.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="$ROOT/dist"
@@ -20,6 +20,9 @@ cp "$ROOT/bin/lunagpt" "$STAGE/usr/bin/lunagpt"
 chmod 755 "$STAGE/usr/bin/lunagpt"
 cp "$ROOT/lunagpt/"*.py "$STAGE/usr/share/lunagpt/lunagpt/"
 cp "$ROOT/requirements.txt" "$STAGE/usr/share/lunagpt/requirements.txt"
+cp "$ROOT/requirements-copilot.txt" "$STAGE/usr/share/doc/lunagpt/requirements-copilot.txt"
+cp "$ROOT/login_copilot.sh" "$STAGE/usr/share/doc/lunagpt/login_copilot.sh"
+chmod 755 "$STAGE/usr/share/doc/lunagpt/login_copilot.sh"
 cp "$ROOT/BEFEHLSUEBERSICHT_LUNAGPT.txt" "$STAGE/usr/share/doc/lunagpt/BEFEHLSUEBERSICHT_LUNAGPT.txt"
 cp "$ROOT/README.md" "$STAGE/usr/share/doc/lunagpt/README.md"
 cp "$ROOT/CHANGELOG.md" "$STAGE/usr/share/doc/lunagpt/CHANGELOG.md"
