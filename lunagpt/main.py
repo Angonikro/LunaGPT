@@ -9171,6 +9171,20 @@ class MainWindow(QMainWindow):
         self.ai_model_refresh.setVisible(is_ollama)
         if is_ollama:
             self.ai_model_label.setText(tr("Modell:"))
+            # Die gemeinsame ComboBox kann zuvor durch GitHub Copilot auf
+            # "auto" gesetzt worden sein. Vor dem asynchronen Abruf sofort
+            # das separat gespeicherte Ollama-Modell wiederherstellen.
+            saved_model = str(
+                self.config.get("ollama_model", "")
+                or getattr(self, "_active_ollama_model", "")
+                or "gemma3:latest"
+            ).strip()
+            self._active_ollama_model = saved_model
+            self.ai_model_switch.blockSignals(True)
+            self.ai_model_switch.clear()
+            self.ai_model_switch.addItem(saved_model)
+            self.ai_model_switch.setCurrentText(saved_model)
+            self.ai_model_switch.blockSignals(False)
             self.refresh_main_ollama_models(quiet=False)
             self.status.setText("Ollama ausgewählt")
         elif is_copilot:
@@ -9307,7 +9321,13 @@ class MainWindow(QMainWindow):
         """Lädt die installierten Modelle asynchron in die Auswahl der Kopfzeile."""
         worker = getattr(self, "_main_ollama_refresh_worker", None)
         if worker is not None and worker.isRunning():
+            # Ein Abruf aus der vorherigen Anbietersitzung darf den erneuten
+            # Wechsel zu Ollama nicht verschlucken. Nach seinem Ende folgt
+            # automatisch ein frischer Abruf.
+            self._main_ollama_refresh_pending = True
+            self._main_ollama_refresh_quiet = bool(quiet)
             return
+        self._main_ollama_refresh_pending = False
         base = str(self.config.get("ollama_url", "http://127.0.0.1:11434")).strip().rstrip("/")
         def discover():
             request = urllib.request.Request(base + "/api/tags", headers={"Accept": "application/json"})
@@ -9325,8 +9345,21 @@ class MainWindow(QMainWindow):
         self._main_ollama_refresh_worker.failed.connect(self._main_ollama_models_failed)
         self._main_ollama_refresh_worker.start()
 
+    def _restart_pending_main_ollama_refresh(self):
+        if getattr(self, "_main_ollama_refresh_pending", False) and self.ai_provider_switch.currentData() == "ollama":
+            self.refresh_main_ollama_models(
+                quiet=getattr(self, "_main_ollama_refresh_quiet", True)
+            )
+
     def _main_ollama_models_ready(self, models):
-        saved = str(self.config.get("ollama_model", self._active_ollama_model))
+        # Veraltete Antworten dürfen die Copilot-Auswahl ("auto") nicht
+        # überschreiben. Bei erneut ausgewähltem Ollama wird neu abgefragt.
+        if self.ai_provider_switch.currentData() != "ollama":
+            self.ai_model_refresh.setEnabled(True)
+            if getattr(self, "_main_ollama_refresh_pending", False):
+                QTimer.singleShot(100, self._restart_pending_main_ollama_refresh)
+            return
+        saved = str(self.config.get("ollama_model", self._active_ollama_model) or self._active_ollama_model)
         self.ai_model_switch.blockSignals(True)
         self.ai_model_switch.clear()
         if saved and saved not in models:
@@ -9341,11 +9374,15 @@ class MainWindow(QMainWindow):
         self.config["ollama_model"] = saved
         save_config(self.config)
         self.ai_model_refresh.setEnabled(True)
+        if getattr(self, "_main_ollama_refresh_pending", False):
+            QTimer.singleShot(100, self._restart_pending_main_ollama_refresh)
 
     def _main_ollama_models_failed(self, message):
         self.ai_model_refresh.setEnabled(True)
-        if not getattr(self, "_main_ollama_refresh_quiet", True):
+        if not getattr(self, "_main_ollama_refresh_quiet", True) and self.ai_provider_switch.currentData() == "ollama":
             QMessageBox.warning(self, tr("Ollama nicht erreichbar"), str(message))
+        if getattr(self, "_main_ollama_refresh_pending", False):
+            QTimer.singleShot(100, self._restart_pending_main_ollama_refresh)
 
     def _on_ollama_model_switch_changed(self, selected_model):
         """Speichert das ausgewählte Ollama- oder Copilot-Modell."""

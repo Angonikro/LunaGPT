@@ -1,3 +1,11 @@
+# LunaGPT – Änderungsverlauf
+
+## 1.14.9 – Ollama-Modellauswahl nach Anbieterwechsel wiederherstellen
+- Beim Wechsel von GitHub Copilot zurück zu Ollama wird das zuletzt gespeicherte Ollama-Modell sofort wieder in der gemeinsamen Modellauswahl angezeigt.
+- Die installierte Ollama-Modellliste wird beim Zurückwechseln erneut über `/api/tags` geladen.
+- Ein bereits laufender, älterer Modellabruf verschluckt keinen erneuten Aktualisierungswunsch mehr; nach seinem Abschluss wird ein neuer Abruf gestartet.
+- Verspätete Ollama-Antworten verändern die Modellauswahl nicht, solange GitHub Copilot aktiv ist.
+
 # Änderungsprotokoll
 
 ## 1.14.8 – GitHub Copilot als dritten KI-Anbieter - Copilot-Abschluss-/Timeout-Korrektur
