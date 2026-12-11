@@ -43,7 +43,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Python und c++ Programmierung möglich.
 - Ollama-Programmiermodus: JSON-Werkzeugaufrufe im Qwen-Format `{"function": "werkzeugname", "arguments": {...}}` werden erkannt, schema-geprüft und ausgeführt statt als Chattext angezeigt zu werden.
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
-- Gute Programmier Unterstützung für ChatGPT, unter Ollama bedingt getestet wegen zu schwacher Rechenleistung aber technisch auch möglich.
+- Gute Programmier Unterstützung für ChatGPT, Gemini und Github-Copilot, unter Ollama bedingt getestet. gemma4 und qwen3.5 funktionieren im moment am besten, weitere folgen.
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
 
 ## Menüleiste
