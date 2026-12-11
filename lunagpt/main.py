@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, sys, ast, json, asyncio, base64, mimetypes, sqlite3, filecmp, difflib, urllib.request, urllib.error, urllib.parse, uuid, subprocess, tempfile, time, queue, threading, re, zipfile, shutil, shlex, stat, signal, random
+import os, sys, ast, json, asyncio, base64, mimetypes, sqlite3, filecmp, difflib, urllib.request, urllib.error, urllib.parse, uuid, subprocess, tempfile, time, queue, threading, re, zipfile, shutil, shlex, stat, signal, random, email.utils
 from html.parser import HTMLParser
 from contextlib import contextmanager
 try:
@@ -869,6 +869,60 @@ DATA_DIR = Path.home()/".local"/"share"/"lunagpt"
 CONFIG = CONFIG_DIR/"config.json"
 DB = DATA_DIR/"chats.sqlite3"
 DEFAULT_MODEL = "gpt-4.1-mini"
+
+# Gemini-Modelle für die Vorauswahl. Das Eingabefeld bleibt editierbar, damit
+# auch neue oder projektbezogen freigeschaltete API-Modell-IDs nutzbar sind.
+GEMINI_MODEL_OPTIONS = (
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-pro-preview",
+)
+
+
+def _gemini_list_available_models(api_key, timeout=15):
+    """Liest nur Gemini-Modelle auf, die generateContent unterstützen."""
+    models = []
+    page_token = ""
+    for _page in range(20):
+        query = {"key": api_key}
+        if page_token:
+            query["pageToken"] = page_token
+        url = "https://generativelanguage.googleapis.com/v1beta/models?" + urllib.parse.urlencode(query)
+        request = urllib.request.Request(url, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(request, timeout=max(1, float(timeout))) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        for item in data.get("models", []) or []:
+            methods = item.get("supportedGenerationMethods", []) or []
+            name = str(item.get("name", "")).strip()
+            if "generateContent" in methods and name:
+                models.append(name.removeprefix("models/"))
+        page_token = str(data.get("nextPageToken", "") or "")
+        if not page_token:
+            break
+    return sorted(set(models), key=str.casefold)
+
+
+def _gemini_choose_auto_model(available_models):
+    """Wählt aus den für diesen API-Schlüssel verfügbaren Modellen ein Modell aus.
+
+    Bevorzugt stabile Pro-Modelle, danach stabile Flash-Modelle; Preview-Modelle
+    werden nur verwendet, wenn kein stabiles Modell verfügbar ist.
+    """
+    models = [str(item).strip().removeprefix("models/") for item in available_models
+              if str(item).strip().removeprefix("models/").casefold().startswith("gemini-")]
+    if not models:
+        raise RuntimeError("Google hat für diesen API-Schlüssel kein generateContent-fähiges Gemini-Modell gemeldet.")
+    stable = [item for item in models if "preview" not in item.casefold() and "exp" not in item.casefold()]
+    pool = stable or models
+    pro = [item for item in pool if "pro" in item.casefold()]
+    flash = [item for item in pool if "flash" in item.casefold()]
+    candidates = pro or flash or pool
+    # Bei mehreren Treffern die höchste Modellgeneration anhand der ID bevorzugen.
+    def natural_model_key(value):
+        return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", value.casefold())]
+    return sorted(candidates, key=natural_model_key, reverse=True)[0]
 from siwc import sign_in as siwc_sign_in, refresh_if_needed, responses_request, list_models
 SYSTEM_PROMPT = """Du bist LunaGPT, ein sorgfältiger, freundlicher deutschsprachiger KI-Assistent.
 
@@ -913,12 +967,15 @@ def load_config():
         cfg = {}
     defaults = {
         "api_key": "", "model": DEFAULT_MODEL, "speak": True, "auth_mode": "api",
-        "provider": "openai", "ollama_url": "http://127.0.0.1:11434", "ollama_model": "gemma3:latest", "copilot_model": "auto", "ollama_num_ctx": 4096, "ollama_think": False, "searxng_url": "http://127.0.0.1:8888",
+        "provider": "openai", "ollama_url": "http://127.0.0.1:11434", "ollama_model": "gemma3:latest", "copilot_model": "auto", "gemini_api_key": "", "gemini_model": "auto", "ollama_num_ctx": 4096, "ollama_think": False, "searxng_url": "http://127.0.0.1:8888",
         "tts_voice": "mb-de4", "tts_speed": 165, "tts_pitch": 45, "tts_volume": 185,
         "ui_mode": "Allgemein", "language": "de", "web_search": False, "workspace_dir": str(Path.home() / "Documents" / "LunaGPT-Arbeitsbereich"),
         "project_dir": "", "project_read_enabled": False, "project_write_enabled": False, "project_exec_enabled": False, "knowledge_auto_save": True
     }
     defaults.update(cfg)
+    # Nicht mehr verfügbare alte Gemini-Modell-ID auf die dynamische Auswahl umstellen.
+    if defaults.get("gemini_model") == "gemini-2.5-flash":
+        defaults["gemini_model"] = "auto"
     # Migrate the former built-in SearXNG address only. Custom server addresses
     # configured by the user remain untouched.
     if defaults.get("searxng_url") == "http://127.0.0.1:8080":
@@ -2966,6 +3023,23 @@ def _agent_run(url, token, model, messages, use_web, attachments, chat_id=None, 
         if m.get("role")=="system": instructions=m.get("content","")
         else: conversation.append({"role":m["role"],"content":m["content"]})
     instructions += "\n\nLOKALER PROJEKTZUGRIFF: " + ("Der Nutzer hat diesen Projektordner ausdrücklich ausgewählt: " + str(tools.project_root) + ". Wenn der Nutzer ein VÖLLIG NEUES Softwareprojekt in diesem gemeinsamen Hauptordner erstellen lässt, lege zuerst einen eigenen direkten Unterordner mit dem Projektnamen an und erstelle alle Projektdateien darunter. Sobald die eigentlichen Projektdateien (z.B. CMakeLists.txt und main.cpp oder main.py) vorhanden sind, rufe register_new_project_folder mit genau diesem Unterordnernamen auf, BEVOR du Build- oder Startbefehle ausführst. Wenn der Nutzer ausdrücklich verlangt, einen bereits vorhandenen direkten Projekt-Unterordner diesem Chat zuzuordnen, darfst du dasselbe Werkzeug nach Prüfung der Projektdateien verwenden. Danach ist der registrierte Ordner der neue Projektstamm; verwende für CMake z.B. cmake -S . -B build. Registriere niemals src, build, docs, data oder andere gewöhnliche Unterordner und ändere niemals automatisch den Projektstamm bei der Bearbeitung eines bereits bestehenden Projekts. Lesen ist " + ("freigegeben" if tools.project_read_enabled else "NICHT freigegeben") + "; Änderungen sind " + ("freigegeben" if tools.project_write_enabled else "NICHT freigegeben") + "; Build-/Befehlsausführung ist " + ("freigegeben" if tools.project_exec_enabled else "NICHT freigegeben") + ". Führe Projekt-Builds ausschließlich im ausgewählten Projektordner mit run_project_command aus, und nur wenn die aktuelle Nutzernachricht oder der eindeutig fortgesetzte ursprüngliche Auftrag den Build ausdrücklich verlangt. Bei konkreten Projektfragen darfst du bei aktivierter Lesefreigabe list_project_files/read_project_file verwenden. Schreibe oder ändere Projektdateien nur, wenn die aktuelle Nutzernachricht oder die eindeutige Fortsetzung eines noch offenen konkreten Auftrags eine Änderung verlangt UND project_write_enabled aktiv ist. Wenn der Nutzer ausdrücklich das Löschen einer Datei oder eines Ordners im ausgewählten Projektordner verlangt, verwende delete_project_path unmittelbar und ohne zusätzliche Bestätigungsfrage. Prüfe den konkreten Zielpfad und melde das tatsächliche Ergebnis. Der Nutzer hat die Löschung bereits durch seine Anweisung autorisiert; frage nicht erneut nach. Die eingebauten Schutzprüfungen des Werkzeugs dürfen nicht umgangen werden. Vorhandene Dateien werden vor dem Überschreiben gesichert; nenne immer den absoluten Dateipfad und den Sicherungspfad. Für punktuelle Änderungen an vorhandenen Dateien, besonders großen Dateien, nutze bevorzugt patch_project_file statt die komplette Datei mit write_project_file zu ersetzen. Bei deaktivierter Freigabe bitte den Nutzer um Aktivierung, statt Zugriff zu versuchen." if tools.project_root else "Es ist kein lokaler Projektordner ausgewählt. Verwende für eigene Ausgaben ausschließlich den LunaGPT-Arbeitsbereich.") + "\n\nZIP-REGEL: create_zip packt ausschließlich Inhalte des aktuellen Chat-Arbeitsbereichs. Wenn der Nutzer eine ZIP des links ausgewählten Projektordners verlangt, verwende create_project_zip mit relativen Pfaden innerhalb dieses Projektordners (für das ganze Projekt paths=[\".\"]). Dafür müssen Projekt-Lese- und Schreibfreigabe aktiv sein. Behaupte nicht, der ausgewählte Projektordner könne nicht gepackt werden, wenn create_project_zip verfügbar und freigegeben ist.\n\nWICHTIG ZUM SPEICHERORT: Der aktuelle Arbeitsbereich lautet exakt: " + str(tools.root) + ". Nach JEDEM Erstellen, Kopieren, Entpacken oder Erzeugen eines ZIP/DEB musst du dem Nutzer den vollständigen absoluten Dateipfad nennen. Bei mehreren Dateien alle relevanten absoluten Pfade aufführen. Behaupte niemals, eine Datei sei automatisch im Download-Ordner.\n\nDu hast Werkzeuge für echte Dateiarbeit. Entscheide anhand der aktuellen Nutzeranweisung in natürlicher Sprache, ob Dateiarbeit ausdrücklich beauftragt wurde. Eine normale Nachricht, ein bloßer Klick auf Senden, ein Anhang allein oder ein früherer, bereits abgeschlossener Auftrag sind KEINE Erlaubnis. Eine eindeutige Fortsetzung eines noch offenen, ausdrücklich beauftragten Auftrags ist dagegen weiterhin freigegeben. Rufe Dateiwerkzeuge nur auf, wenn die aktuelle Nachricht oder die eindeutige Fortsetzung eines noch offenen ausdrücklich beauftragten Auftrags verlangt, Anhänge zu untersuchen, Dateien/Code zu erstellen oder zu ändern, ein Projekt vorzubereiten oder eine ZIP zu erzeugen. Verwende keine starren Schlüsselwortregeln; verstehe den Sinn des aktuellen Auftrags. Wenn ein neu erstelltes Shell-Skript wie build_deb.sh vor dem Packen ausführbar sein muss, verwende set_workspace_executable auf die konkrete .sh-Datei im Arbeitsbereich, bevor du create_zip oder prepare_github_release ausführst; ändere Rechte nur im Rahmen des ausdrücklich angeforderten Projektauftrags und prüfe danach die ZIP-Metadaten. Wenn kein solcher Auftrag vorliegt, antworte normal im Chat und erstelle nichts. Bei einem konkreten Projekt-/GitHub-Archivauftrag: Rufe zuerst list_attachments auf, extrahiere angehängte Quell-ZIPs mit extract_attachment_to_workspace und kopiere angehängte DEBs mit copy_attachment_to_workspace. Untersuche danach die vollständigen extrahierten Dateien und Paketdateien. Erstelle ein vollständiges Repository mit dem echten Quellcode und allen erforderlichen Dateien; schreibe NICHT nur README/CHANGELOG/Lizenz und behaupte dann, das Projekt sei fertig. Wenn Quellcode im ausgewählten Projektordner geändert wurde und der Nutzer ein lauffähiges Paket verlangt, nutze bei aktivierter separater Build-Freigabe run_project_command für Syntaxprüfungen und zum Ausführen eines freigegebenen Buildskripts direkt im Projektordner; baue DEBs nicht nur durch Kopieren eines alten Pakets. Ein nicht ausführbares Buildskript darfst du nur mit set_project_script_executable ausführbar machen, wenn die Build-Freigabe aktiv ist. Führe Arbeitsbereich-Befehle nur im Arbeitsbereich aus. Für den ausdrücklich ausgewählten lokalen Projektordner verwende run_project_command; dieses Werkzeug benötigt die separate Build-Ausführungsfreigabe. Es kann freigegebene Python-Dateien starten, C++-Dateien mit g++/c++ prüfen und kompilieren, CMake-Projekte konfigurieren und bauen, Programme mit GDB im Batch-Modus ausführen/debuggen sowie ausführbare Dateien aus dem Projekt starten. Verwende relative Projektpfade, starte niemals Dateien außerhalb des ausgewählten Projektordners und erkläre vor dem Programmstart, wenn ein Programm externe oder systemweite Änderungen vornehmen könnte. Melde fehlgeschlagene Tests ehrlich. Für ausdrücklich angeforderte Funktionsprüfungen darfst du `python3 Projekt/main.py` verwenden, sofern die .py-Datei im Arbeitsbereich liegt; `dpkg-deb --build --root-owner-group` ist ebenfalls für Build-Ordner innerhalb des Arbeitsbereichs erlaubt. Packe niemals den gesamten Chat-Arbeitsbereich als äußeres ZIP. Gib ausschließlich die beiden Dateien aus `release/` getrennt aus und nenne ihre exakten Pfade. Bei selbst erzeugten Debian-Buildskripten verwende `dpkg-deb --build --root-owner-group` (sofern vom installierten dpkg-deb unterstützt), damit Eigentümer und Gruppe im Paket reproduzierbar root:root sind; behandle Warnungen nicht als erfolgreich bereinigt, sondern prüfe den Build-Ausgang. Der dedizierte release/-Ordner muss nach erfolgreicher Release-Vorbereitung nur die aktuelle GitHub-ZIP und das frisch aus genau dieser ZIP gebaute DEB enthalten; gib diese zwei Dateien getrennt aus, nicht den kompletten Arbeitsordner. Erstelle eine ZIP mit dem kompletten Repository einschließlich Quellcode und bei explizitem Wunsch auch die originale oder neu gebaute DEB-Datei. Wenn der Nutzer ein GitHub-fertiges Projekt mit sauberer ZIP und neu gebautem DEB verlangt, nutze nach den notwendigen Codeänderungen bevorzugt prepare_github_release; gib niemals alte DEBs als neu gebaut aus und prüfe die zurückgegebenen success-/Versions-/Pfadangaben. Prüfe vor Abschluss mit list_workspace_files, dass Quellcode, README, CHANGELOG und gewünschte Pakete wirklich enthalten sind. Sage niemals, etwas erstellt zu haben, bevor das Werkzeug Erfolg gemeldet hat. Nenne am Ende die vollständigen Ausgabe-Pfade. GitHub-Upload/Push ist nicht verfügbar; erstelle stattdessen ein GitHub-fertiges lokales Projekt/ZIP, wenn das gemeint ist."
+    latest_user_text = next((str(m.get("content", "")) for m in reversed(messages or []) if m.get("role") == "user"), "")
+    if (
+        tools.project_root
+        and tools.project_exec_enabled
+        and _explicit_existing_program_start(latest_user_text)
+        and (tools.project_root / "main.py").is_file()
+    ):
+        instructions += (
+            "\n\nAUSDRÜCKLICHER STARTAUFTRAG FÜR EIN VORHANDENES PYTHON-PROGRAMM: "
+            "Der Nutzer verlangt jetzt ausdrücklich den Start der vorhandenen App. "
+            "Du als Ollama-Modell musst dafür selbst den Werkzeugaufruf "
+            "run_project_command mit command=\"python3 main.py\" auslösen. "
+            "LunaGPT führt ausschließlich deinen Werkzeugaufruf aus und startet nichts eigenständig. "
+            "Rufe weder analyze_project noch register_new_project_folder auf; "
+            "erstelle oder ändere keine Dateien und antworte nicht nur mit einer Startbeschreibung."
+        )
+
     explicit_build_request = _explicit_project_build_request(messages)
     if explicit_build_request and not tools.project_root:
         instructions += "\n\nVERBINDLICHER BUILD-/START-ABLAUF IM CHAT-ARBEITSBEREICH: Es ist kein ausgewählter lokaler Projektordner aktiv; neu erstellte Projektdateien liegen im aktuellen Chat-Arbeitsbereich " + str(tools.root) + ". Erkenne die vom Nutzer gewünschte Sprache. Python: passende .py-Dateien erstellen, keine CMakeLists.txt erzeugen, Syntax mit python3 -m py_compile prüfen und python3 main.py nur bei ausdrücklich verlangtem Start ausführen. C++/CMake: CMakeLists.txt suchen, mit cmake -S QUELLORDNER -B BUILD konfigurieren, danach nur bei Erfolg cmake --build BUILD und anschließend nur bei Erfolg das konkrete Programm starten. Für Befehle run_workspace_command verwenden, keine bloßen Terminalanweisungen ausgeben. Bei Konsolenprogrammen lies den Quellcode und übergib eine passende Testeingabe über stdin. Alle Pfade müssen relativ und innerhalb des Chat-Arbeitsbereichs bleiben. Berichte echte Returncodes und Ausgaben."
@@ -3347,9 +3421,33 @@ def _ollama_needs_memory_write_tools(text):
     return any(re.search(pattern, value) for pattern in durable_patterns)
 
 
+def _explicit_existing_program_start(user_text):
+    """Erkennt einen ausdrücklichen Startauftrag für ein vorhandenes Programm."""
+    text = str(user_text or "").casefold()
+    return bool(re.search(
+        r"\b(?:starte|startet|starten|öffne|oeffne|ausführe|ausfuehre)\b.{0,60}\b(?:das\s+|die\s+)?(?:programm|projekt|app|anwendung)\b|"
+        r"\b(?:programm|projekt|app|anwendung)\b.{0,60}\b(?:starten|ausführen|ausfuehren|öffnen|oeffnen)\b",
+        text,
+        re.IGNORECASE,
+    ))
+
+
 def _ollama_select_tools(latest_user_text, tools, has_attachments=False):
     """Stellt nur die Werkzeuge bereit, die zur aktuellen Aufgabe passen."""
     text = str(latest_user_text or "").casefold()
+
+    # Bei einem eindeutigen Startauftrag soll Ollama selbst den Start auslösen.
+    # Deshalb bekommt das Modell hier ausschließlich das Ausführungswerkzeug;
+    # Registrierungs-, Analyse- und Dateiwerkzeuge können nicht versehentlich
+    # statt des Programmstarts gewählt werden.
+    if (
+        tools.project_root
+        and tools.project_exec_enabled
+        and _explicit_existing_program_start(text)
+        and (tools.project_root / "main.py").is_file()
+    ):
+        return [item for item in AGENT_TOOLS if item.get("name") == "run_project_command"]
+
     selected = set()
 
     # Basiswerkzeuge für ein neues/zu bearbeitendes Programm im Chat-Arbeitsbereich.
@@ -3441,9 +3539,23 @@ def _ollama_text_tool_calls(content, available_tools):
                 return False
             # Unterstützt sowohl Qwens {name, arguments}-Form als auch
             # die übliche Ollama/OpenAI {type,function:{...}}-Form.
-            function = entry.get('function') if isinstance(entry.get('function'), dict) else entry
-            name = function.get('name') or entry.get('tool') or entry.get('name')
-            args = function.get('arguments', function.get('parameters', {}))
+            raw_function = entry.get('function')
+            # Einige Modelle (u.a. Qwen) geben Funktionsaufrufe als
+            # {"function":"tool_name","arguments":{...}} aus.
+            # Das ist kein nativer Ollama-Aufruf, muss aber genauso sicher
+            # gegen die freigegebene Werkzeugliste und das JSON-Schema geprüft werden.
+            if isinstance(raw_function, dict):
+                function = raw_function
+                name = function.get('name') or entry.get('tool') or entry.get('name')
+                args = function.get('arguments', function.get('parameters', entry.get('arguments', {})))
+            elif isinstance(raw_function, str):
+                function = entry
+                name = raw_function or entry.get('tool') or entry.get('name')
+                args = entry.get('arguments', entry.get('parameters', {}))
+            else:
+                function = entry
+                name = function.get('name') or entry.get('tool') or entry.get('name')
+                args = function.get('arguments', function.get('parameters', {}))
             if isinstance(args, str):
                 try:
                     args = json.loads(args)
@@ -3889,9 +4001,23 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
     if explicit_memory:
         memory_tool_names.discard("save_chat_memory")
         memory_tool_names.discard("save_knowledge")
+    # Ein Startauftrag für ein bereits vorhandenes Programm ist kein
+    # Projektierungs- oder Gedächtnisauftrag. In diesem Fall darf Ollama
+    # ausschließlich den Startbefehl auswählen.
+    existing_program_start = bool(
+        use_project_tools
+        and tools.project_root
+        and tools.project_exec_enabled
+        and _explicit_existing_program_start(latest_user_text)
+        and (tools.project_root / "main.py").is_file()
+    )
+    if existing_program_start:
+        memory_tool_names.clear()
     use_memory_tools = bool(memory_tool_names)
     use_tools = use_project_tools or use_memory_tools
     memory_context = str(config.get("_ollama_memory_context", "")).strip()
+    if existing_program_start:
+        memory_context = ""
     if not latest_user_text.strip():
         raise RuntimeError("Die aktuelle Ollama-Nutzernachricht ist leer.")
 
@@ -3916,7 +4042,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
             "Bei normaler Unterhaltung keine Dateiwerkzeuge verwenden. "
             + project_context
         )
-        if tools.project_root and tools.project_write_enabled:
+        if tools.project_root and tools.project_write_enabled and not existing_program_start:
             system += (
                 "\n\nVERBINDLICHER ABLAUF FÜR EIN NEUES PROJEKT: "
                 "1) create_project_folder(path=PROJEKTNAME) erstellt den direkten Unterordner, "
@@ -3943,6 +4069,15 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                 "fehlenden Schritt wechseln. Jeden Befehl in einem eigenen Werkzeugaufruf ausführen; "
                 "niemals && oder Semikolon verwenden. Ein reiner Textsatz wie 'Ich baue jetzt' ist "
                 "KEIN Werkzeugaufruf und beendet den Auftrag nicht."
+            )
+        if existing_program_start:
+            system += (
+                "\n\nBESTEHENDES PROGRAMM STARTEN: Der Nutzer verlangt ausdrücklich den Start "
+                "des bereits vorhandenen Programms im ausgewählten Projektordner. "
+                "Rufe jetzt sofort und ausschließlich run_project_command mit dem Befehl "
+                "python3 main.py auf. Keine Projektanalyse, keine Syntaxprüfung, keine "
+                "Ordnererstellung, keine Registrierung und keine Gedächtnissuche. "
+                "Warte anschließend auf das Werkzeugergebnis."
             )
         if _is_user_residence_query(latest_user_text):
             system += ("\n\nVERBINDLICHE WOHNORT-PERSPEKTIVE / RESIDENCE PERSPECTIVE: "
@@ -4104,10 +4239,15 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
     if use_project_tools:
         selected_tools.extend(_ollama_select_tools(latest_user_text, tools, bool(attachments)))
     selected_tools.extend(item for item in AGENT_TOOLS if item.get("name") in memory_tool_names)
-    ollama_tools = []
+    # Werkzeugkatalog für den normalen Agentenlauf. Bei einem frisch angelegten
+    # Python-Projekt wird der nächste Modellschritt vorübergehend auf den
+    # Dateischreiber begrenzt: kleine Modelle verwechseln sonst gelegentlich
+    # create_project_folder mit write_project_file.
+    base_ollama_tools = []
     if use_tools:
         for item in selected_tools:
-            ollama_tools.append({"type": "function", "function": {"name": item["name"], "description": item.get("description", ""), "parameters": item.get("parameters", {"type": "object", "properties": {}})}})
+            base_ollama_tools.append({"type": "function", "function": {"name": item["name"], "description": item.get("description", ""), "parameters": item.get("parameters", {"type": "object", "properties": {}})}})
+    pending_python_folder_write = None
     def protocol_event(kind, data):
         event = {
             "timestamp": datetime.now().astimezone().isoformat(timespec="milliseconds"),
@@ -4135,14 +4275,63 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
 
     # Leere Modellantworten und vorzeitige Text-Abschlüsse getrennt behandeln.
     empty_response_count = 0
+    # Einige Ollama-Modell-/Template-Kombinationen (u.a. Gemma-Varianten)
+    # brechen beim nativen Tool-Parser mit HTTP 500 ab: "expected '{' in
+    # tool call". In diesem eng begrenzten Fall einmalig auf JSON-Toolaufrufe
+    # im normalen Antworttext umschalten. Die lokale Allowlist und die
+    # Schema-Prüfung in _ollama_text_tool_calls bleiben dabei unverändert.
+    force_text_tool_mode = False
     for request_number in range(1, 41):
-        payload = {"model": model, "messages": conversation, "stream": True,
+        payload_messages = conversation
+        active_ollama_tools = base_ollama_tools
+        active_selected_tools = selected_tools
+        if pending_python_folder_write:
+            active_ollama_tools = [
+                item for item in base_ollama_tools
+                if item.get("function", {}).get("name") == "write_project_file"
+            ]
+            active_selected_tools = [
+                item for item in selected_tools if item.get("name") == "write_project_file"
+            ]
+            protocol_event("project_file_writer_forced", {
+                "request_number": request_number,
+                "project_folder": pending_python_folder_write["folder"],
+                "required_path": pending_python_folder_write["path"],
+                "reason": "Nach erfolgreicher Python-Projektordnererstellung wird der nächste Schritt technisch auf write_project_file begrenzt."
+            })
+        allowed_ollama_tool_names = {
+            str(item.get("function", {}).get("name", ""))
+            for item in active_ollama_tools
+            if isinstance(item, dict) and isinstance(item.get("function"), dict)
+            and item.get("function", {}).get("name")
+        }
+        payload = {"model": model, "messages": payload_messages, "stream": True,
                    "keep_alive": "30m",
                    "options": {"num_ctx": max(2048, min(262144, int(config.get("ollama_num_ctx", 4096))))},
                    "think": bool(config.get("ollama_think", False))}
-        if use_tools:
-            payload["tools"] = ollama_tools
+        if use_tools and not force_text_tool_mode:
+            payload["tools"] = active_ollama_tools
             payload["tool_choice"] = "auto"
+        elif use_tools and force_text_tool_mode:
+            catalog = []
+            for item in active_selected_tools:
+                catalog.append({
+                    "name": item.get("name", ""),
+                    "description": item.get("description", ""),
+                    "parameters": item.get("parameters", {"type": "object", "properties": {}}),
+                })
+            fallback_instruction = (
+                "WICHTIG: Der native Werkzeugmodus dieses Modells ist fehlgeschlagen. "
+                "Du kannst die bereitgestellten Werkzeuge weiterhin verwenden. "
+                "Gib jeden Werkzeugaufruf deshalb als reines JSON-Objekt im Antworttext aus, "
+                "ohne Markdown-Codeblock und ohne zusätzlichen Erklärungstext. Format: "
+                '{"name":"WERKZEUGNAME","arguments":{...}}. '
+                "Verwende ausschließlich Werkzeuge aus diesem Katalog und halte deren Parameter ein. "
+                "Führe den Auftrag Schritt für Schritt aus; behaupte keine ausgeführten Aktionen.\n\n"
+                "FREIGEGEBENE WERKZEUGE:\n" + json.dumps(catalog, ensure_ascii=False)
+            )
+            payload_messages = [{"role": "system", "content": fallback_instruction}] + list(conversation)
+            payload["messages"] = payload_messages
         request_data = json.dumps(payload, ensure_ascii=False)
         # Das Diagnoseprotokoll darf keine vollständigen Bilddaten speichern.
         logged_payload = json.loads(json.dumps(payload, ensure_ascii=False))
@@ -4219,6 +4408,16 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                 "status": exc.code,
                 "body": body,
             })
+            if (exc.code == 500 and use_tools and not force_text_tool_mode
+                    and "expected '{' in tool call" in body.casefold()):
+                force_text_tool_mode = True
+                protocol_event("tool_call_fallback", {
+                    "request_number": request_number,
+                    "mode": "json_text",
+                    "reason": "Ollama native tool parser rejected the model tool call",
+                    "available_tool_count": len(selected_tools),
+                })
+                continue
             raise RuntimeError(f"Ollama HTTP {exc.code}: {body[:1000]}")
         except urllib.error.URLError as exc:
             protocol_event("connection_error", {
@@ -4230,7 +4429,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
         if not calls and use_tools:
             # Qwen und andere Modelle liefern Toolaufrufe gelegentlich als JSON-Text
             # statt im nativen Ollama-Feld message.tool_calls.
-            text_calls = _ollama_text_tool_calls(message.get("content", ""), selected_tools)
+            text_calls = _ollama_text_tool_calls(message.get("content", ""), active_selected_tools)
             if text_calls:
                 calls = text_calls
                 message["tool_calls"] = calls
@@ -4506,10 +4705,36 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                 "name": name,
                 "arguments": args,
             })
-            try:
-                result = tools.call(name, args if isinstance(args, dict) else {})
-            except Exception as exc:
-                result = {"error": str(exc)}
+            if name not in allowed_ollama_tool_names:
+                # Niemals einen vom Modell erfundenen/nicht freigegebenen
+                # Werkzeugnamen ausführen. Dem Modell wird der Fehler als
+                # Werkzeugergebnis zurückgegeben, damit es mit einem tatsächlich
+                # angebotenen Werkzeug fortfahren kann.
+                result = {
+                    "error": (
+                        "Werkzeug wurde von LunaGPT für diese Anfrage nicht freigegeben "
+                        "und deshalb NICHT ausgeführt. Verfügbare Werkzeuge: "
+                        + (", ".join(sorted(allowed_ollama_tool_names)) or "keine")
+                        + ". Verwende ausschließlich ein verfügbares Werkzeug. "
+                        "Bei einem ausdrücklich verlangten Start der vorhandenen Python-App "
+                        "rufe run_project_command mit command=python3 main.py auf."
+                    ),
+                    "rejected": True,
+                    "executed": False,
+                    "available_tools": sorted(allowed_ollama_tool_names),
+                }
+                protocol_event("tool_call_rejected", {
+                    "request_number": request_number,
+                    "name": name,
+                    "arguments": args,
+                    "reason": "tool_not_in_request_allowlist",
+                    "available_tools": sorted(allowed_ollama_tool_names),
+                })
+            else:
+                try:
+                    result = tools.call(name, args if isinstance(args, dict) else {})
+                except Exception as exc:
+                    result = {"error": str(exc)}
             protocol_event("tool_result", {
                 "request_number": request_number,
                 "name": name,
@@ -4531,6 +4756,50 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                     "stderr": str(result.get("stderr", "")) if isinstance(result, dict) else "",
                 })
             conversation.append({"role":"tool", "tool_name":name, "content":json.dumps(result, ensure_ascii=False)})
+            if (
+                name == "create_project_folder"
+                and requested_project_language == "python"
+                and isinstance(result, dict)
+                and result.get("created")
+                and result.get("project_root_unchanged") is True
+                and tools.project_root
+                and tools.project_write_enabled
+            ):
+                folder_name = str(result.get("created", "")).strip()
+                if folder_name and "/" not in folder_name and "\\\\" not in folder_name:
+                    pending_python_folder_write = {
+                        "folder": folder_name,
+                        "path": f"{folder_name}/main.py",
+                    }
+                    conversation.append({
+                        "role": "user",
+                        "content": (
+                            f"Der Projektordner '{folder_name}' wurde erfolgreich angelegt. "
+                            f"Erstelle jetzt als nächsten Schritt die vollständige Python-Hauptdatei "
+                            f"mit write_project_file und exakt path='{folder_name}/main.py'. "
+                            "Gib den vollständigen Quelltext im content-Parameter an. "
+                            "Rufe NICHT create_project_folder auf und lege keine weiteren Ordner an. "
+                            "Nur Python und Tkinter; keine CMake- oder C++-Dateien."
+                        ),
+                    })
+                    protocol_event("project_file_writer_armed", {
+                        "request_number": request_number,
+                        "project_folder": folder_name,
+                        "required_path": f"{folder_name}/main.py",
+                    })
+            elif (
+                name == "write_project_file"
+                and pending_python_folder_write
+                and isinstance(result, dict)
+                and result.get("saved")
+            ):
+                protocol_event("project_file_writer_completed", {
+                    "request_number": request_number,
+                    "project_folder": pending_python_folder_write["folder"],
+                    "saved": result.get("saved"),
+                    "automatic_registration": result.get("automatic_registration"),
+                })
+                pending_python_folder_write = None
     return "Ollama hat das Werkzeug-Limit von 40 Schritten erreicht. Der Chat-Arbeitsbereich bleibt erhalten: " + str(tools.root)
 
 
@@ -4895,10 +5164,249 @@ def _copilot_agent_run(config, model, messages, attachments, chat_id, project_fo
 
 
 UI_TRANSLATIONS.update({
+    "Gemini-API-Schlüssel": "Gemini API key",
+    "Gemini-Modell": "Gemini model",
+    "Gemini-Modell auswählen oder eigene Modell-ID eingeben": "Select a Gemini model or enter a custom model ID",
+    "Google Gemini": "Google Gemini",
+    "Google AI Studio API key": "Google AI Studio API key",
     "GitHub-Copilot-Modell": "GitHub Copilot model",
     "Benötigt das offizielle Microsoft Copilot SDK und eine einmalige Anmeldung über login_copilot.sh.": "Requires the official Microsoft Copilot SDK and one-time sign-in using login_copilot.sh.",
     "Copilot-Modell:": "Copilot model:",
 })
+
+
+def _gemini_agent_run(config, model, messages, attachments, chat_id, project_folder_callback):
+    """Google Gemini API mit nativen Function Calls und Lunas AgentTools."""
+    api_key = str(config.get("gemini_api_key", "")).strip()
+    if not api_key:
+        raise RuntimeError("Gemini-API-Schlüssel fehlt. Trage ihn in LunaGPT unter Einstellungen ein.")
+    # Gemini verwendet dieselbe Einstellung wie Ollama und GitHub Copilot.
+    programming_timeout_seconds = max(5, min(30, int(config.get("programming_timeout_minutes", 15) or 15))) * 60
+    deadline = time.monotonic() + programming_timeout_seconds
+    selected_model = str(model or config.get("gemini_model", "auto")).strip()
+    if not selected_model or selected_model.casefold() in ("auto", "automatisch"):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError("Das Programmiermodus-Timeout wurde vor der Gemini-Modellauswahl erreicht.")
+        available_models = _gemini_list_available_models(api_key, timeout=min(15, remaining))
+        selected_model = _gemini_choose_auto_model(available_models)
+    selected_model = selected_model.removeprefix("models/")
+    agent = AgentTools(attachments, chat_id, config.get("workspace_dir"), config.get("project_dir"),
+                       config.get("project_read_enabled", False), config.get("project_write_enabled", False),
+                       config.get("project_exec_enabled", False), project_folder_callback,
+                       programming_timeout_seconds)
+    system = "\n\n".join(str(m.get("content", "")) for m in messages if m.get("role") == "system")
+    system += "\n\nDu bist LunaGPT mit Zugriff auf die geprüften LunaGPT-Werkzeuge. Nutze sie bei ausdrücklich beauftragter Dateiarbeit.\n"
+    system += "Lokaler Projektstamm: " + str(agent.project_root or agent.root) + ". Projektlesen: " + ("freigegeben" if agent.project_read_enabled else "nicht freigegeben") + "; Schreiben: " + ("freigegeben" if agent.project_write_enabled else "nicht freigegeben") + "; Befehle: " + ("freigegeben" if agent.project_exec_enabled else "nicht freigegeben") + ". Schreibe niemals ohne Freigabe.\n"
+    contents=[]
+    for item in messages:
+        role=item.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        contents.append({"role": "user" if role == "user" else "model", "parts": [{"text": str(item.get("content", ""))}]})
+    if not contents:
+        raise RuntimeError("Keine Nachricht für Gemini vorhanden.")
+    def gemini_schema(value):
+        """Übersetzt die OpenAI-ähnlichen AgentTool-Schemas in Gemini-Schema."""
+        if isinstance(value, list):
+            return [gemini_schema(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        allowed = {"type", "nullable", "required", "format", "description", "properties", "items", "enum", "anyOf"}
+        result = {key: gemini_schema(item) for key, item in value.items() if key in allowed}
+        # Die Gemini-REST-API erwartet SchemaType-Werte in Großbuchstaben
+        # (OBJECT, STRING, ARRAY ...), anders als die internen AgentTool-Schemas.
+        schema_type = result.get("type")
+        if isinstance(schema_type, str):
+            result["type"] = schema_type.upper()
+        # Gemini validiert jedes required-Feld gegen properties. Entferne
+        # fehlerhafte Verweise defensiv, statt eine ungültige API-Anfrage zu senden.
+        properties = result.get("properties")
+        if isinstance(properties, dict):
+            required = result.get("required")
+            if isinstance(required, list):
+                result["required"] = [name for name in required if isinstance(name, str) and name in properties]
+                if not result["required"]:
+                    result.pop("required", None)
+        else:
+            result.pop("required", None)
+        return result
+    declarations=[]
+    # Gemini erwartet für jede Function Declaration einen nichtleeren Namen.
+    # Defensive Validierung verhindert einen nackten KeyError, falls ein
+    # zukünftiges/extern erweitertes Werkzeug kein vollständiges Schema hat.
+    for tool_index, tool in enumerate(AGENT_TOOLS):
+        if not isinstance(tool, dict):
+            continue
+        tool_name = str(tool.get("name") or "").strip()
+        if not tool_name:
+            print(f"LunaGPT Gemini: Werkzeugdefinition {tool_index} ohne Namen übersprungen.", file=sys.stderr, flush=True)
+            continue
+        declarations.append({"name": tool_name, "description": str(tool.get("description", "") or ""),
+                             "parameters": gemini_schema(tool.get("parameters") or {"type": "object", "properties": {}})})
+    if not declarations:
+        raise RuntimeError("Für Gemini sind keine gültigen Werkzeugdefinitionen vorhanden. Bitte LunaGPT neu starten oder aktualisieren.")
+    payload={"systemInstruction":{"parts":[{"text":system}]}, "contents":contents,
+             "tools":[{"functionDeclarations":declarations}],
+             "generationConfig":{"temperature":0.2}}
+    endpoint="https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(selected_model, safe="") + ":generateContent?key=" + urllib.parse.quote(api_key, safe="")
+    for step in range(80):
+        _ai_check_cancelled()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(
+                f"Gemini hat das eingestellte Programmiermodus-Timeout von "
+                f"{programming_timeout_seconds // 60} Minuten erreicht. "
+                f"Der Projektarbeitsbereich bleibt erhalten: {agent.root}"
+            )
+        req=urllib.request.Request(endpoint, data=json.dumps(payload).encode(),
+            headers={"Content-Type":"application/json"}, method="POST")
+        # Nur die noch verfügbare Restzeit des gemeinsamen Programmiermodus-
+        # Timeouts für den API-Aufruf verwenden.
+        for attempt in range(4):
+            _ai_check_cancelled()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    f"Gemini hat das eingestellte Programmiermodus-Timeout von "
+                    f"{programming_timeout_seconds // 60} Minuten erreicht. "
+                    f"Der Projektarbeitsbereich bleibt erhalten: {agent.root}"
+                )
+            try:
+                with urllib.request.urlopen(req, timeout=max(1, remaining)) as response:
+                    data=json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                body=exc.read().decode(errors="replace")
+                try:
+                    detail=json.loads(body).get("error",{}).get("message",body)
+                except Exception:
+                    detail=body
+                if exc.code not in (429, 503) or attempt >= 3:
+                    raise RuntimeError(f"Gemini API HTTP {exc.code}: {detail[:1000]}")
+
+                # Retry-After hat Vorrang. Unterstützt Sekunden und HTTP-Datum.
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                wait_seconds = None
+                if retry_after:
+                    try:
+                        wait_seconds = max(0.0, float(retry_after.strip()))
+                    except (TypeError, ValueError):
+                        try:
+                            retry_date = email.utils.parsedate_to_datetime(retry_after)
+                            if retry_date.tzinfo is None:
+                                retry_date = retry_date.astimezone()
+                            wait_seconds = max(0.0, (retry_date - datetime.now(retry_date.tzinfo)).total_seconds())
+                        except Exception:
+                            wait_seconds = None
+                if wait_seconds is None:
+                    wait_seconds = (5, 10, 20)[attempt]
+                remaining = deadline - time.monotonic()
+                if wait_seconds >= remaining:
+                    raise RuntimeError(
+                        f"Gemini API HTTP {exc.code}: {detail[:500]} "
+                        f"Die erforderliche Wartezeit von {wait_seconds:.0f} Sekunden "
+                        f"überschreitet das verbleibende Programmiermodus-Timeout. "
+                        f"Der Projektarbeitsbereich bleibt erhalten: {agent.root}"
+                    )
+                # In kurzen Intervallen warten, damit Abbrechen weiterhin reagiert.
+                wait_until = time.monotonic() + wait_seconds
+                while time.monotonic() < wait_until:
+                    _ai_check_cancelled()
+                    time.sleep(min(0.25, max(0.0, wait_until - time.monotonic())))
+            except (TimeoutError, urllib.error.URLError) as exc:
+                if isinstance(exc, urllib.error.URLError) and not isinstance(exc.reason, TimeoutError):
+                    raise RuntimeError(f"Gemini-Netzwerkfehler: {exc}") from exc
+                raise RuntimeError(
+                    f"Gemini hat das eingestellte Programmiermodus-Timeout von "
+                    f"{programming_timeout_seconds // 60} Minuten erreicht. "
+                    f"Der Projektarbeitsbereich bleibt erhalten: {agent.root}"
+                ) from exc
+        candidates=data.get("candidates") or []
+        if not candidates:
+            feedback=data.get("promptFeedback", {})
+            raise RuntimeError("Gemini lieferte keine Antwort. " + str(feedback or data)[:700])
+        model_content=candidates[0].get("content", {})
+        parts=model_content.get("parts", [])
+        calls=[]
+        for part in parts:
+            if not isinstance(part, dict):
+                continue
+            function_call = part.get("functionCall") or part.get("function_call")
+            if function_call:
+                calls.append(function_call)
+        if not calls:
+            answer="\n".join(part.get("text", "") for part in parts if isinstance(part, dict) and part.get("text"))
+            return answer.strip() or "(Keine Textantwort erhalten.)"
+        payload["contents"].append(model_content)
+        responses=[]
+        for call in calls:
+            _ai_check_cancelled()
+            if time.monotonic() >= deadline:
+                raise RuntimeError(
+                    f"Gemini hat das eingestellte Programmiermodus-Timeout von "
+                    f"{programming_timeout_seconds // 60} Minuten erreicht. "
+                    f"Der Projektarbeitsbereich bleibt erhalten: {agent.root}"
+                )
+            if not isinstance(call, dict):
+                raise RuntimeError("Gemini hat einen ungültigen Werkzeugaufruf geliefert (kein Objekt).")
+            name = str(call.get("name") or call.get("functionName") or "").strip()
+            if not name:
+                available_keys = ", ".join(sorted(str(key) for key in call.keys())) or "keine"
+                raise RuntimeError(
+                    "Gemini hat einen Werkzeugaufruf ohne Funktionsnamen geliefert "
+                    f"(vorhandene Felder: {available_keys}). Bitte erneut versuchen oder ein anderes Gemini-Modell wählen."
+                )
+            args = call.get("args", call.get("arguments", {})) or {}
+            if not isinstance(args, dict):
+                raise RuntimeError(f"Gemini hat ungültige Argumente für das Werkzeug '{name}' geliefert.")
+            try:
+                result=agent.call(name, args)
+            except Exception as exc:
+                result={"error":str(exc)}
+            responses.append({"functionResponse":{"name":name,"response":{"result":result}}})
+        payload["contents"].append({"role":"user","parts":responses})
+    return "Gemini hat das Werkzeug-Limit von 80 Schritten erreicht. Der Projektarbeitsbereich bleibt erhalten: " + str(agent.root)
+
+
+class ProviderModelsWorker(QThread):
+    """Lädt die tatsächlich verfügbaren Modelle von GitHub Copilot oder Gemini."""
+    finished_models = Signal(str, list, str)
+
+    def __init__(self, provider, api_key="", parent=None):
+        super().__init__(parent)
+        self.provider = str(provider)
+        self.api_key = str(api_key or "")
+
+    def run(self):
+        try:
+            if self.provider == "gemini":
+                models = _gemini_list_available_models(self.api_key)
+            elif self.provider == "copilot":
+                async def fetch():
+                    from copilot import CopilotClient, RuntimeConnection
+                    client = CopilotClient(mode="coding-agent", runtime=RuntimeConnection.for_inprocess())
+                    try:
+                        await client.start()
+                        entries = await client.list_models()
+                        result = []
+                        for entry in entries or []:
+                            model_id = str(getattr(entry, "id", "") or "").strip()
+                            if model_id:
+                                result.append(model_id)
+                        return sorted(set(result), key=str.casefold)
+                    finally:
+                        try:
+                            await client.stop()
+                        except Exception:
+                            pass
+                models = asyncio.run(fetch())
+            else:
+                models = []
+            self.finished_models.emit(self.provider, list(models), "")
+        except Exception as exc:
+            self.finished_models.emit(self.provider, [], str(exc))
+
 
 class Worker(QThread):
     done=Signal(str, str); failed=Signal(str); cancelled=Signal(); project_folder_registered=Signal(str, str, str); stream_chunk=Signal(str); protocol_event=Signal(str)
@@ -4945,6 +5453,9 @@ class Worker(QThread):
                     self.config["_copilot_protocol_callback"] = self._record_provider_protocol
                 answer = _copilot_agent_run(self.config, self.config.get("copilot_model", self.model), self.messages,
                                             self.attachments, self.chat_id, self.project_folder_registered.emit, self.web)
+            elif self.config.get("provider") == "gemini":
+                answer = _gemini_agent_run(self.config, self.config.get("gemini_model", self.model), self.messages,
+                                           self.attachments, self.chat_id, self.project_folder_registered.emit)
             elif self.config.get("auth_mode") == "chatgpt":
                 token=refresh_if_needed(self.config, save_config)
                 answer=_agent_run("https://api.openai.com/v1/responses",token,self.model,self.messages,self.web,self.attachments,self.chat_id,self.config.get("workspace_dir"),self.config.get("project_dir"),self.config.get("project_read_enabled",False),self.config.get("project_write_enabled",False),self.config.get("project_exec_enabled",False),self.project_folder_registered.emit)
@@ -5213,6 +5724,7 @@ class SettingsDialog(QDialog):
         self.provider.addItem("GPT / OpenAI", "openai")
         self.provider.addItem("Ollama (lokal)", "ollama")
         self.provider.addItem("GitHub Copilot", "copilot")
+        self.provider.addItem("Google Gemini", "gemini")
         provider_idx = self.provider.findData(config.get("provider", "openai"))
         self.provider.setCurrentIndex(provider_idx if provider_idx >= 0 else 0)
         layout.addRow(tr("KI-Anbieter"), self.provider)
@@ -5240,11 +5752,28 @@ class SettingsDialog(QDialog):
         self.searxng_url.setPlaceholderText("http://127.0.0.1:8888")
         layout.addRow(tr("Ollama-Serveradresse"), self.ollama_url)
         layout.addRow(tr("Ollama-Modell"), ollama_model_wrap)
-        self.copilot_model = QLineEdit(str(config.get("copilot_model", "auto")))
-        self.copilot_model.setPlaceholderText("auto")
-        self.copilot_model.setToolTip("Modellname aus dem GitHub-Copilot-Modellkatalog; 'auto' verwendet die automatische Auswahl.")
+        self.copilot_model = QComboBox()
+        self.copilot_model.setEditable(True)
+        self.copilot_model.addItem("auto")
+        self.copilot_model.setCurrentText(str(config.get("copilot_model", "auto") or "auto"))
+        self.copilot_model.setToolTip("Auto verwendet die automatische GitHub-Copilot-Modellauswahl. Verfügbare Modelle werden beim Wechsel zu GitHub Copilot aus dem SDK geladen; eigene Modell-IDs können eingetragen werden.")
         layout.addRow("GitHub-Copilot-Modell", self.copilot_model)
         layout.addRow("GitHub Copilot", QLabel("Benötigt das offizielle Microsoft Copilot SDK und eine einmalige Anmeldung über login_copilot.sh."))
+        self.gemini_key = QLineEdit(str(config.get("gemini_api_key", "")))
+        self.gemini_key.setEchoMode(QLineEdit.Password)
+        self.gemini_key.setPlaceholderText("Google Gemini API-Schlüssel")
+        self.gemini_model = QComboBox()
+        self.gemini_model.setEditable(True)
+        self.gemini_model.addItem("auto")
+        self.gemini_model.addItems(GEMINI_MODEL_OPTIONS)
+        saved_gemini_model = str(config.get("gemini_model", "auto")).strip() or "auto"
+        if self.gemini_model.findText(saved_gemini_model) < 0:
+            self.gemini_model.addItem(saved_gemini_model)
+        self.gemini_model.setCurrentText(saved_gemini_model)
+        self.gemini_model.setToolTip(tr("Gemini-Modell auswählen oder eigene Modell-ID eingeben"))
+        layout.addRow("Gemini-API-Schlüssel", self.gemini_key)
+        layout.addRow("Gemini-Modell", self.gemini_model)
+        layout.addRow("Google Gemini", QLabel("Auto ermittelt über deinen API-Schlüssel verfügbare generateContent-Modelle und bevorzugt stabile Pro-Modelle, danach Flash. Manuelle Modell-IDs bleiben möglich. Programmierwerkzeuge nutzen die Gemini Function-Calling-API."))
 
         self.ollama_diagnostics = QCheckBox(tr("Ollama-Diagnoseausgabe im Chat anzeigen"))
         self.ollama_diagnostics.setChecked(bool(config.get("ollama_diagnostics_enabled", False)))
@@ -5616,7 +6145,9 @@ class SettingsDialog(QDialog):
             "provider": self.provider.currentData() or "openai",
             "ollama_url": self.ollama_url.text().strip() or "http://127.0.0.1:11434",
             "ollama_model": self.ollama_model.currentText().strip() or "gemma3:latest",
-            "copilot_model": self.copilot_model.text().strip() or "auto",
+            "copilot_model": self.copilot_model.currentText().strip() or "auto",
+            "gemini_api_key": self.gemini_key.text().strip(),
+            "gemini_model": self.gemini_model.currentText().strip() or "auto",
             "ollama_diagnostics_enabled": self.ollama_diagnostics.isChecked(),
             "copilot_diagnostics_enabled": self.copilot_diagnostics.isChecked(),
             "ollama_num_ctx": int(self.ollama_context.currentData() or 4096),
@@ -8562,11 +9093,17 @@ class MainWindow(QMainWindow):
         # Schnelle Anbieter- und Modellauswahl direkt in der Chat-Kopfzeile.
         self._provider_ui_initializing = True
         self._active_ollama_model = str(self.config.get("ollama_model", "gemma3:latest"))
+        # Zwischenspeicher für die installierten Ollama-Modelle. Die gemeinsame
+        # Modellauswahl wird beim Wechsel zu Copilot/Gemini überschrieben; beim
+        # Zurückwechseln kann so sofort der vollständige Ollama-Katalog erscheinen.
+        self._ollama_model_catalog = []
+        self._main_ollama_refresh_pending = False
         self.ai_provider_label = QLabel(tr("KI:"))
         self.ai_provider_switch = QComboBox()
         self.ai_provider_switch.addItem("GPT", "openai")
         self.ai_provider_switch.addItem("Ollama", "ollama")
         self.ai_provider_switch.addItem("GitHub Copilot", "copilot")
+        self.ai_provider_switch.addItem("Gemini", "gemini")
         provider_index = self.ai_provider_switch.findData(self.config.get("provider", "openai"))
         self.ai_provider_switch.setCurrentIndex(provider_index if provider_index >= 0 else 0)
         self.ai_provider_switch.setToolTip(tr("Anbieter wechseln"))
@@ -8590,13 +9127,23 @@ class MainWindow(QMainWindow):
         selected_provider = self.ai_provider_switch.currentData()
         is_ollama_selected = selected_provider == "ollama"
         is_copilot_selected = selected_provider == "copilot"
-        self.ai_model_label.setVisible(is_ollama_selected or is_copilot_selected)
-        self.ai_model_switch.setVisible(is_ollama_selected or is_copilot_selected)
+        is_gemini_selected = selected_provider == "gemini"
+        self.ai_model_label.setVisible(is_ollama_selected or is_copilot_selected or is_gemini_selected)
+        self.ai_model_switch.setVisible(is_ollama_selected or is_copilot_selected or is_gemini_selected)
         self.ai_model_refresh.setVisible(is_ollama_selected)
         if is_copilot_selected:
             self.ai_model_label.setText("Copilot-Modell:")
             self.ai_model_switch.clear()
             self.ai_model_switch.addItem(str(self.config.get("copilot_model", "auto")))
+        elif is_gemini_selected:
+            self.ai_model_label.setText("Gemini-Modell:")
+            self.ai_model_switch.clear()
+            self.ai_model_switch.addItem("auto")
+            self.ai_model_switch.addItems(GEMINI_MODEL_OPTIONS)
+            saved_gemini_model = str(self.config.get("gemini_model", "auto"))
+            if self.ai_model_switch.findText(saved_gemini_model) < 0:
+                self.ai_model_switch.addItem(saved_gemini_model)
+            self.ai_model_switch.setCurrentText(saved_gemini_model)
         else:
             self.ai_model_label.setText(tr("Modell:"))
         self.ai_provider_switch.currentIndexChanged.connect(self._on_provider_switch_changed)
@@ -8671,6 +9218,8 @@ class MainWindow(QMainWindow):
         self.update_api_status()
         if self.ai_provider_switch.currentData() == "ollama":
             self.refresh_main_ollama_models(quiet=True)
+        elif self.ai_provider_switch.currentData() in ("copilot", "gemini"):
+            self._load_provider_models(self.ai_provider_switch.currentData())
 
     def _build_main_menubar(self):
         """Create a compact, complete application menu in the native menu bar."""
@@ -9222,6 +9771,47 @@ class MainWindow(QMainWindow):
         dialog = ImageGenerationDialog(self)
         dialog.exec()
 
+    def _load_provider_models(self, provider):
+        """Lädt den Modellkatalog im Hintergrund, ohne die Oberfläche zu blockieren."""
+        if provider == "gemini" and not str(self.config.get("gemini_api_key", "")).strip():
+            return
+        current = getattr(self, "_provider_models_worker", None)
+        if current is not None and current.isRunning():
+            self._provider_models_pending = provider
+            return
+        worker = ProviderModelsWorker(provider, self.config.get("gemini_api_key", ""), self)
+        self._provider_models_worker = worker
+        worker.finished_models.connect(self._provider_models_loaded)
+        worker.finished.connect(self._provider_models_worker_finished)
+        worker.start()
+
+    def _provider_models_worker_finished(self):
+        pending = getattr(self, "_provider_models_pending", None)
+        self._provider_models_pending = None
+        if pending and self.ai_provider_switch.currentData() == pending:
+            QTimer.singleShot(0, lambda selected=pending: self._load_provider_models(selected))
+
+    def _provider_models_loaded(self, provider, models, error):
+        if self.ai_provider_switch.currentData() != provider:
+            return
+        if error:
+            self.status.setText(("Copilot-Modellliste nicht abrufbar: " if provider == "copilot" else "Gemini-Modellliste nicht abrufbar: ") + str(error)[:180])
+            return
+        saved = str(self.config.get("copilot_model", "auto") if provider == "copilot" else self.config.get("gemini_model", "auto") or "auto")
+        combo = self.ai_model_switch
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem("auto")
+        combo.addItems([str(item) for item in models if str(item).strip()])
+        if saved and combo.findText(saved) < 0:
+            combo.addItem(saved)
+        combo.setCurrentText(saved or "auto")
+        combo.blockSignals(False)
+        if models:
+            self.status.setText(f"{len(models)} verfügbare {'Copilot' if provider == 'copilot' else 'Gemini'}-Modelle geladen")
+        else:
+            self.status.setText("Keine passenden Modelle vom Anbieter gemeldet; Auto oder eigene Modell-ID verwenden.")
+
     def _on_provider_switch_changed(self, *_args):
         """Schaltet den aktiven KI-Anbieter ohne Umweg über die Einstellungen um."""
         if getattr(self, "_provider_ui_initializing", False):
@@ -9231,8 +9821,9 @@ class MainWindow(QMainWindow):
         save_config(self.config)
         is_ollama = provider == "ollama"
         is_copilot = provider == "copilot"
-        self.ai_model_label.setVisible(is_ollama or is_copilot)
-        self.ai_model_switch.setVisible(is_ollama or is_copilot)
+        is_gemini = provider == "gemini"
+        self.ai_model_label.setVisible(is_ollama or is_copilot or is_gemini)
+        self.ai_model_switch.setVisible(is_ollama or is_copilot or is_gemini)
         self.ai_model_refresh.setVisible(is_ollama)
         if is_ollama:
             self.ai_model_label.setText(tr("Modell:"))
@@ -9247,16 +9838,44 @@ class MainWindow(QMainWindow):
             self._active_ollama_model = saved_model
             self.ai_model_switch.blockSignals(True)
             self.ai_model_switch.clear()
-            self.ai_model_switch.addItem(saved_model)
+            cached_models = list(getattr(self, "_ollama_model_catalog", []) or [])
+            if saved_model and saved_model not in cached_models:
+                cached_models.insert(0, saved_model)
+            if cached_models:
+                self.ai_model_switch.addItems(cached_models)
+            else:
+                self.ai_model_switch.addItem(saved_model)
             self.ai_model_switch.setCurrentText(saved_model)
             self.ai_model_switch.blockSignals(False)
-            self.refresh_main_ollama_models(quiet=False)
+            # Die zwischengespeicherte Liste erscheint sofort. Im Hintergrund
+            # wird geprüft, ob inzwischen Modelle installiert/entfernt wurden.
+            self.refresh_main_ollama_models(quiet=bool(cached_models))
             self.status.setText("Ollama ausgewählt")
         elif is_copilot:
             self.ai_model_label.setText("Copilot-Modell:")
+            saved_model = str(self.config.get("copilot_model", "auto") or "auto")
+            self.ai_model_switch.blockSignals(True)
             self.ai_model_switch.clear()
-            self.ai_model_switch.addItem(str(self.config.get("copilot_model", "auto")))
-            self.status.setText("GitHub Copilot ausgewählt")
+            self.ai_model_switch.addItem("auto")
+            if saved_model.casefold() != "auto":
+                self.ai_model_switch.addItem(saved_model)
+            self.ai_model_switch.setCurrentText(saved_model)
+            self.ai_model_switch.blockSignals(False)
+            self.status.setText("GitHub Copilot ausgewählt – lade verfügbare Modelle …")
+            self._load_provider_models("copilot")
+        elif is_gemini:
+            self.ai_model_label.setText("Gemini-Modell:")
+            saved_model = str(self.config.get("gemini_model", "auto") or "auto")
+            self.ai_model_switch.blockSignals(True)
+            self.ai_model_switch.clear()
+            self.ai_model_switch.addItem("auto")
+            self.ai_model_switch.addItems(GEMINI_MODEL_OPTIONS)
+            if self.ai_model_switch.findText(saved_model) < 0:
+                self.ai_model_switch.addItem(saved_model)
+            self.ai_model_switch.setCurrentText(saved_model)
+            self.ai_model_switch.blockSignals(False)
+            self.status.setText("Google Gemini ausgewählt – prüfe verfügbare Modelle …")
+            self._load_provider_models("gemini")
         else:
             self.ai_model_label.setText(tr("Modell:"))
             self.status.setText("GPT ausgewählt")
@@ -9408,30 +10027,40 @@ class MainWindow(QMainWindow):
         self._main_ollama_refresh_worker = FunctionWorker(discover, parent=self)
         self._main_ollama_refresh_worker.done.connect(self._main_ollama_models_ready)
         self._main_ollama_refresh_worker.failed.connect(self._main_ollama_models_failed)
+        # QThread.finished läuft garantiert erst, wenn isRunning() False ist.
+        # So geht ein Aktualisierungswunsch während eines Anbieterwechsels
+        # nicht durch ein Timing-Rennen zwischen done und Thread-Ende verloren.
+        self._main_ollama_refresh_worker.finished.connect(self._main_ollama_refresh_finished)
         self._main_ollama_refresh_worker.start()
 
-    def _restart_pending_main_ollama_refresh(self):
-        if getattr(self, "_main_ollama_refresh_pending", False) and self.ai_provider_switch.currentData() == "ollama":
-            self.refresh_main_ollama_models(
-                quiet=getattr(self, "_main_ollama_refresh_quiet", True)
-            )
+    def _main_ollama_refresh_finished(self):
+        if getattr(self, "_main_ollama_refresh_pending", False):
+            self._main_ollama_refresh_pending = False
+            if self.ai_provider_switch.currentData() == "ollama":
+                QTimer.singleShot(
+                    0,
+                    lambda quiet=getattr(self, "_main_ollama_refresh_quiet", True):
+                        self.refresh_main_ollama_models(quiet=quiet)
+                )
 
     def _main_ollama_models_ready(self, models):
-        # Veraltete Antworten dürfen die Copilot-Auswahl ("auto") nicht
-        # überschreiben. Bei erneut ausgewähltem Ollama wird neu abgefragt.
+        # Den Katalog auch dann zwischenspeichern, wenn während des Abrufs
+        # zwischenzeitlich ein anderer Anbieter aktiv geworden ist.
+        catalog = sorted({str(item).strip() for item in (models or []) if str(item).strip()}, key=str.casefold)
+        self._ollama_model_catalog = catalog
+        # Verspätete Antworten dürfen die Auswahl eines anderen Anbieters
+        # niemals überschreiben.
         if self.ai_provider_switch.currentData() != "ollama":
             self.ai_model_refresh.setEnabled(True)
-            if getattr(self, "_main_ollama_refresh_pending", False):
-                QTimer.singleShot(100, self._restart_pending_main_ollama_refresh)
             return
         saved = str(self.config.get("ollama_model", self._active_ollama_model) or self._active_ollama_model)
         self.ai_model_switch.blockSignals(True)
         self.ai_model_switch.clear()
-        if saved and saved not in models:
-            models = [saved] + list(models)
-        if models:
-            self.ai_model_switch.addItems(models)
-            self.ai_model_switch.setCurrentText(saved or models[0])
+        if saved and saved not in catalog:
+            catalog = [saved] + catalog
+        if catalog:
+            self.ai_model_switch.addItems(catalog)
+            self.ai_model_switch.setCurrentText(saved or catalog[0])
         else:
             self.ai_model_switch.addItem(saved)
         self.ai_model_switch.blockSignals(False)
@@ -9439,15 +10068,11 @@ class MainWindow(QMainWindow):
         self.config["ollama_model"] = saved
         save_config(self.config)
         self.ai_model_refresh.setEnabled(True)
-        if getattr(self, "_main_ollama_refresh_pending", False):
-            QTimer.singleShot(100, self._restart_pending_main_ollama_refresh)
 
     def _main_ollama_models_failed(self, message):
         self.ai_model_refresh.setEnabled(True)
         if not getattr(self, "_main_ollama_refresh_quiet", True) and self.ai_provider_switch.currentData() == "ollama":
             QMessageBox.warning(self, tr("Ollama nicht erreichbar"), str(message))
-        if getattr(self, "_main_ollama_refresh_pending", False):
-            QTimer.singleShot(100, self._restart_pending_main_ollama_refresh)
 
     def _on_ollama_model_switch_changed(self, selected_model):
         """Speichert das ausgewählte Ollama- oder Copilot-Modell."""
@@ -9456,6 +10081,10 @@ class MainWindow(QMainWindow):
         selected_model = str(selected_model or "").strip()
         if self.ai_provider_switch.currentData() == "copilot":
             self.config["copilot_model"] = selected_model or "auto"
+            save_config(self.config)
+            return
+        elif self.ai_provider_switch.currentData() == "gemini":
+            self.config["gemini_model"] = selected_model or "auto"
             save_config(self.config)
             return
         previous_model = str(getattr(self, "_active_ollama_model", "") or "").strip()
@@ -10809,6 +11438,8 @@ class MainWindow(QMainWindow):
             hint = "\n\nPrüfe Ollama-Dienst, Modell und Serveradresse."
         elif provider == "copilot":
             hint = "\n\nPrüfe die Copilot-SDK-Installation, die Anmeldung mit 'copilot login' und dein Copilot-Kontingent."
+        elif provider == "gemini":
+            hint = "\n\nPrüfe den Gemini-API-Schlüssel, den Modellnamen, dein Google-AI-Studio-Kontingent und die Internetverbindung."
         else:
             hint = "\n\nPrüfe Schlüssel, Modellzugriff, API-Guthaben und Internetverbindung."
         QMessageBox.critical(self, tr("Verbindungsfehler"), msg + hint)
@@ -10824,14 +11455,16 @@ class MainWindow(QMainWindow):
             if provider_index >= 0 and provider_index != self.ai_provider_switch.currentIndex():
                 self.ai_provider_switch.setCurrentIndex(provider_index)
             selected_provider = self.config.get("provider", "openai")
-            selected_model = str(self.config.get("copilot_model", "auto") if selected_provider == "copilot" else self.config.get("ollama_model", self._active_ollama_model))
+            selected_model = str(self.config.get("copilot_model", "auto") if selected_provider == "copilot" else self.config.get("gemini_model", "auto") if selected_provider == "gemini" else self.config.get("ollama_model", self._active_ollama_model))
             if selected_model and self.ai_model_switch.findText(selected_model) < 0:
                 self.ai_model_switch.addItem(selected_model)
             if selected_model:
                 self.ai_model_switch.setCurrentText(selected_model)
-            self.ai_model_label.setVisible(selected_provider in ("ollama", "copilot"))
-            self.ai_model_switch.setVisible(selected_provider in ("ollama", "copilot"))
+            self.ai_model_label.setVisible(selected_provider in ("ollama", "copilot", "gemini"))
+            self.ai_model_switch.setVisible(selected_provider in ("ollama", "copilot", "gemini"))
             self.ai_model_refresh.setVisible(selected_provider == "ollama")
+            if selected_provider in ("copilot", "gemini"):
+                self._load_provider_models(selected_provider)
             new_language = self.config.get("language", "de")
             if new_language != old_language:
                 if self.worker is not None and self.worker.isRunning():

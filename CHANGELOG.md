@@ -1,4 +1,31 @@
-# LunaGPT – Änderungsverlauf
+# Änderungsprotokoll
+
+## 1.15.1 - Google Gemini als vierten KI-Anbieter ergänzt.
+- Ollama-Start vorhandener Python-Projekte korrigiert: Bei einem eindeutigen Startauftrag werden keine Neuprojekt-Anweisungen und keine Gedächtniswerkzeuge mehr an das Modell übergeben; Ollama erhält ausschließlich `run_project_command` und soll `python3 main.py` aufrufen.
+- Werkzeugfreigabe bleibt serverseitig verbindlich: nicht angebotene native Ollama-Werkzeugaufrufe werden abgewiesen und nicht ausgeführt.
+- Gemini-Modellauswahl in den Einstellungen und in der Chat-Kopfzeile ergänzt (Flash- und leistungsstarke Modellvarianten); eigene Modell-IDs bleiben editierbar.
+- Gemini-API-Schlüssel und Modellname sind in den Einstellungen konfigurierbar.
+- Gemini verwendet Function Calling und die vorhandenen LunaGPT-AgentTools für freigegebene Datei- und Projektarbeiten.
+- Gemini-Schemafehler behoben: Funktionsparameter werden im von Gemini erwarteten SchemaType-Format (z. B. OBJECT/STRING) übertragen; required-Felder werden gegen vorhandene properties geprüft.
+- Bestehende Anbieter OpenAI, Ollama und GitHub Copilot bleiben erhalten.
+- Gemini-Standardmodell auf `gemini-3.5-flash-lite` aktualisiert, da Google Gemini 2.5 Flash am 20.10.2026 eingestellt hat.
+- Bestehende LunaGPT-Konfigurationen mit der alten Modell-ID `gemini-2.5-flash` werden beim Start auf `auto` migriert.
+- Gemini verwendet jetzt den gemeinsamen Programmiermodus-Timeout (5–30 Minuten) auch für API-Aufrufe und Wiederholungswartezeiten; eine separate Gemini-Timeout-Einstellung ist nicht erforderlich.
+- HTTP 429 und 503 werden bis zu drei Mal erneut angefragt; `Retry-After` wird berücksichtigt, andernfalls gelten 5, 10 und 20 Sekunden. Alle Wiederholungen bleiben innerhalb der gemeinsamen Timeout-Grenze. Bereits ausgeführte Function Calls werden nicht erneut ausgeführt.
+- Ollama-Modellliste beim Anbieterwechsel zwischenspeichern und sofort wiederherstellen: Beim Zurückwechseln von Gemini oder GitHub erscheinen alle zuletzt erkannten installierten Ollama-Modelle sofort, während die Liste im Hintergrund aktualisiert wird.
+- Rennen bei parallelen Ollama-Modellabrufen behoben: Ein während eines laufenden Abrufs ausgelöster Aktualisierungswunsch wird nach dem tatsächlichen Thread-Ende zuverlässig nachgeholt.
+- Gemini-Modelloption `auto` ergänzt: LunaGPT ermittelt über die Google Models API die für den API-Schlüssel verfügbaren Gemini-Modelle mit `generateContent`-Unterstützung und bevorzugt stabile Pro-, danach Flash-Modelle. Die manuelle Auswahl bleibt erhalten.
+- GitHub Copilot erhält eine dynamische Modellauswahl über `CopilotClient.list_models()`; LunaGPT zeigt die vom angemeldeten Konto gemeldeten Modelle an. `auto` bleibt die Standardauswahl, eigene Modell-IDs können eingegeben werden.
+- Die Modellkataloge von Gemini und GitHub Copilot werden im Hintergrund geladen, damit die Chat-Oberfläche nicht blockiert.
+- OpenAI/GPT und Ollama bleiben unverändert.
+- Gemini-Fehlerbehandlung gehärtet: Werkzeugdefinitionen werden vor dem API-Aufruf auf gültige Namen geprüft; unvollständige Definitionen werden übersprungen statt einen Python-KeyError auszulösen. Gemini-Funktionsaufrufe werden defensiv auf fehlende Namen und ungültige Argumente geprüft und liefern jetzt eine konkrete Diagnose statt der nichtssagenden Meldung `'name'`.
+- Ollama-Werkzeugaufrufe werden jetzt auch im nativen `message.tool_calls`-Format vor der Ausführung gegen die tatsächlich an Ollama gesendete Werkzeugliste geprüft. Nicht angebotene Werkzeuge werden protokolliert abgewiesen und niemals ausgeführt; der normale Ollama-Entscheidungs- und Startablauf bleibt erhalten.
+# Ollama: Qwen-JSON-Werkzeugaufrufe zuverlässig ausführen
+- Fehler behoben, durch den Qwen-Aufrufe im Format `{"function":"create_project_folder","arguments":{"path":"Ampel"}}` nicht als Werkzeugaufruf erkannt wurden und stattdessen als normaler Chattext erschienen.
+- Der Parser unterstützt jetzt sowohl dieses Funktionsformat als auch die bisherigen nativen Ollama-/OpenAI-Formate.
+- Werkzeugname und Argumente werden weiterhin gegen die tatsächlich freigegebenen Werkzeuge und deren JSON-Schema geprüft; ungültige oder unbekannte Aufrufe werden nicht ausgeführt.
+- Der erkannte JSON-Aufruf wird nicht mehr als normale Assistentenantwort im Chat stehen gelassen; LunaGPT verarbeitet das Werkzeugergebnis im Agentenablauf weiter.
+
 
 ## [1.15.0] - Hinzugefügt Anhänge in den Projektordner kopieren und bearbeiten (zip entpacken)
 - Neue Werkzeugfunktionen `copy_attachment_to_project` und `extract_attachment_to_project` für die direkte Übernahme von Anhängen in den ausgewählten Projektordner.

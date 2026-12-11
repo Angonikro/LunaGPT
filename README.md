@@ -1,6 +1,6 @@
-# LunaGPT 1.15.0
+# LunaGPT 1.15.1
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
-LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
+LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
 ![LunaGPT](lunagpt1.png)
 
@@ -15,8 +15,17 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung und GitHub-Copilot-Int
 - Lokaler Projekt-Arbeitsmodus mit Analyse, gezielter Mehrdatei-Bearbeitung, Sicherungen und Syntaxprüfung
 - Anmeldung über „Mit ChatGPT anmelden“ im Browser
 - Anmeldung über Ollama möglich.
-- GitHub Copilot als dritter KI-Anbieter mit separater Modellwahl, Allgemein- und Programmiermodus sowie den vorhandenen LunaGPT-Dateiwerkzeugen.
+- GitHub Copilot als dritter KI-Anbieter mit automatischer und manueller Modellwahl, Allgemein- und Programmiermodus sowie den vorhandenen LunaGPT-Dateiwerkzeugen.
 - GitHub-Copilot-Programmieraufträge verwenden den einstellbaren Programmiermodus-Timeout statt des SDK-Standardlimits von 60 Sekunden; bereits empfangene finale Antworten werden auch dann übernommen, wenn das nachgelagerte `session.idle`-Ereignis ausbleibt.
+- Anmeldung Google-Gemini
+- Google-Gemini-Programmieraufträge verwenden dieselbe einstellbare Timeout-Grenze wie Ollama und GitHub Copilot (5–30 Minuten); es gibt keine separate Gemini-Timeout-Einstellung.
+- Gemini bietet Auto und eine manuelle Modellauswahl. Auto liest die für den API-Schlüssel verfügbaren Gemini-Modelle über die Google Models API aus (nur `generateContent`-fähige Gemini-Modelle) und bevorzugt stabile Pro-Modelle, danach stabile Flash-Modelle. Eigene Modell-IDs können weiterhin eingegeben werden.
+- Gemini-Werkzeugaufrufe werden auf vollständige Funktionsnamen und gültige Argumente geprüft; fehlerhafte API-Funktionsaufrufe erhalten eine konkrete Diagnose.
+- Native Ollama-Werkzeugaufrufe werden vor der Ausführung gegen die tatsächlich freigegebene Werkzeugliste geprüft; nicht angebotene Werkzeugnamen werden sicher abgewiesen.
+- Beim ausdrücklichen Start eines vorhandenen Python-Projekts erhält Ollama nur das Startwerkzeug; widersprüchliche Neuprojekt- und Gedächtnisanweisungen werden für diesen Auftrag ausgeblendet.
+- GitHub Copilot bietet Auto und lädt die tatsächlich verfügbaren Modell-IDs über `CopilotClient.list_models()` aus dem angemeldeten Copilot-Konto. Die Auswahl wird in der Chat-Kopfzeile angezeigt; eigene Modell-IDs bleiben editierbar.
+- Die installierte Ollama-Modellliste bleibt beim Wechsel zu Gemini oder GitHub Copilot zwischengespeichert. Beim Zurückwechseln werden alle zuletzt erkannten Modelle sofort angezeigt und im Hintergrund mit dem lokalen Ollama-Dienst abgeglichen.
+- Gemini wiederholt API-Anfragen bei HTTP 429 und 503 bis zu drei Mal, berücksichtigt `Retry-After` sowie die Wartezeiten 5/10/20 Sekunden und begrenzt Aufrufe und Wartezeiten auf die verbleibende gemeinsame Timeout-Zeit. Bereits ausgeführte Werkzeuge werden bei einem API-Retry nicht erneut gestartet.
 - Lokale Chat-Historie und Datei-Anhänge
 - Hybride lokale Gedächtnissuche für Global Memory und Chat Memory: direkte Stichworttreffer werden mit Synonym- und Wortstammerweiterung kombiniert und nach Relevanz bewertet.
 - Ollama-Gedächtnispriorität: passende Einträge aus Global Memory und Chat Memory werden vor allgemeinem Modellwissen geprüft und bei Antworten sowie Projektentscheidungen vorrangig berücksichtigt.
@@ -32,6 +41,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung und GitHub-Copilot-Int
 - Automatische Sicherung vorhandener Dateien vor Änderungen
 - Online-Bildgenerierung über AI Horde
 - Python und c++ Programmierung möglich.
+- Ollama-Programmiermodus: JSON-Werkzeugaufrufe im Qwen-Format `{"function": "werkzeugname", "arguments": {...}}` werden erkannt, schema-geprüft und ausgeführt statt als Chattext angezeigt zu werden.
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
 - Gute Programmier Unterstützung für ChatGPT, unter Ollama bedingt getestet wegen zu schwacher Rechenleistung aber technisch auch möglich.
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
@@ -193,7 +203,7 @@ LunaGPT erstellt den gewählten Copilot-Sitzungsordner vor dem Sitzungsstart, we
 LunaGPT startet das SDK im `coding-agent`-Modus mit der In-Process-Runtime. Dieser Modus verwendet die von `copilot login` gespeicherten GitHub-Zugangsdaten wie im erfolgreichen Einzeltest. Die Sitzung gibt über `ToolSet().add_custom("*")` ausdrücklich LunaGPTs registrierte AgentTools frei. Ein SDK-Permission-Handler bestätigt die Ausführung dieser benutzerdefinierten Werkzeuge, da das SDK Aufrufe ohne Handler standardmäßig blockiert. Die eigentlichen Berechtigungen bleiben dabei vollständig in LunaGPT: Jedes Projektwerkzeug prüft weiterhin die aktivierten Lese-, Schreib- und Ausführungsfreigaben sowie den erlaubten Projektpfad. Es werden keine zusätzlichen CLI-Shell- oder Dateisystemwerkzeuge freigegeben. Das SDK nutzt standardmäßig das Copilot-Benutzerverzeichnis `~/.copilot`, in dem die GitHub Copilot CLI die Anmeldung speichert. Die CLI selbst muss nach dem Login nicht dauerhaft geöffnet bleiben. Das aktive Projekt-Arbeitsverzeichnis wird separat an die Copilot-Sitzung übergeben.
 
 
-In LunaGPT den Anbieter **GitHub Copilot** in der Anbieter-Auswahl bzw. unter **Einstellungen → KI-Anbieter** auswählen. `auto` ist die Standard-Modellauswahl; ein anderer Modellname kann eingetragen werden, sofern er für das angemeldete GitHub-Konto verfügbar ist. Modellangebot, Nutzungsgrenzen und Kontingent richten sich nach dem GitHub-Copilot-Tarif und den Kontoeinstellungen.
+In LunaGPT den Anbieter **GitHub Copilot** in der Anbieter-Auswahl bzw. unter **Einstellungen → KI-Anbieter** auswählen. `auto` ist die Standard-Modellauswahl und überlässt die Auswahl dem Copilot-Dienst. Beim Aktivieren von Copilot lädt LunaGPT den Modellkatalog mit `CopilotClient.list_models()` und zeigt die vom angemeldeten Konto gemeldeten Modell-IDs in der Chat-Kopfzeile an. Die Auswahl bleibt editierbar, sodass eine eigene Modell-ID eingetragen werden kann. Modellangebot, Nutzungsgrenzen und Kontingent richten sich nach dem GitHub-Copilot-Tarif und den Kontoeinstellungen. Der Modellabruf benötigt eine funktionierende Copilot-CLI-Anmeldung und das installierte SDK.
 
 **Fehlerbehebung**
 
@@ -207,6 +217,21 @@ Offizielle Dokumentation:
 - Anmeldung: https://docs.github.com/de/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli
 - Copilot SDK: https://github.com/github/copilot-sdk
 
+
+
+
+## Google Gemini (vierter KI-Anbieter)
+
+LunaGPT kann zusätzlich zu GPT/OpenAI, Ollama und GitHub Copilot die Google-Gemini-API verwenden. Die Anbindung nutzt die Gemini `generateContent`-API mit Function Calling und stellt die vorhandenen LunaGPT-AgentTools bereit. Damit kann Gemini im Programmiermodus dieselben freigegebenen Projektwerkzeuge aufrufen; die bestehenden Lese-, Schreib- und Build-Freigaben bleiben maßgeblich.
+
+1. Einen API-Schlüssel in [Google AI Studio](https://aistudio.google.com/apikey) erstellen.
+2. In LunaGPT **Einstellungen** öffnen.
+3. Unter **Gemini-API-Schlüssel** den Schlüssel eintragen. Unter **Gemini-Modell** ist `auto` die Standardauswahl; alternativ kann ein Modell manuell ausgewählt oder eine eigene Modell-ID eingetragen werden.
+4. Als KI-Anbieter **Google Gemini** auswählen.
+
+Der Schlüssel wird wie die übrigen LunaGPT-Einstellungen lokal in der Konfigurationsdatei gespeichert. Bei `auto` ruft LunaGPT die Google Models API ab und berücksichtigt ausschließlich Gemini-Modelle, die `generateContent` unterstützen. LunaGPT bevorzugt stabile Pro-Modelle, danach stabile Flash-Modelle; wenn keine solchen Modelle verfügbar sind, wird ein anderes gemeldetes Gemini-Modell verwendet. Die automatische Auswahl ist eine LunaGPT-interne Auswahlhilfe und kein serverseitiges Google-Routing. Beim Aktivieren von Gemini wird die verfügbare Modellliste außerdem in der Chat-Kopfzeile angezeigt. Gemini benötigt eine Internetverbindung; Nutzungslimits und mögliche Kosten richten sich nach dem Google-Konto und dem gewählten API-Tarif. Die Gemini-Anbindung übernimmt keine OpenAI- oder Copilot-Anmeldung.
+
+**Fehlerbehebung:** Bei einer Meldung wie `parameters.required[0]: property is not defined` war das an Gemini übergebene Funktionsschema ungültig. LunaGPT normalisiert die Parametertypen jetzt auf das Gemini-Schemaformat und prüft Pflichtfelder vor dem API-Aufruf.
 
 ## Optionale Internetsuche für Ollama
 - Im Chat kann die **Internetsuche** für eine einzelne Nachricht über das Kontrollkästchen neben „Senden“ eingeschaltet werden. Standardmäßig ist sie ausgeschaltet und wird nach dem Senden wieder deaktiviert.
@@ -589,7 +614,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.0_all.deb
+sudo apt install ./lunagpt_1.15.1_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -680,8 +705,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.0_all.deb
-dpkg-deb -c dist/lunagpt_1.15.0_all.deb
+dpkg-deb -I dist/lunagpt_1.15.1_all.deb
+dpkg-deb -c dist/lunagpt_1.15.1_all.deb
 ```
 
 ## Projektstruktur
