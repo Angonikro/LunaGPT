@@ -1,5 +1,29 @@
 # Änderungsprotokoll
 
+## 1.15.2 – Gemini-Bildanhänge
+- Bildanhänge aus der aktuellen Chatnachricht werden an Gemini als native `inlineData`-Bildteile mit MIME-Typ und Base64-Bilddaten übertragen.
+- Unterstützte Bildformate: PNG, JPEG, WebP und GIF; lokale Bildpfade werden ebenfalls verarbeitet.
+- Größenprüfung für einzelne Bilder (12 MB) und die gesamte Bildnachricht (24 MB) ergänzt.
+- Rückfragen im bestehenden Bildkontext lösen keine unbeabsichtigte erneute Bildübertragung aus.
+- Die Bildverarbeitung von OpenAI, Ollama und GitHub Copilot bleibt unverändert.
+- Versionsnummer bleibt 1.15.2.
+# Anbieterbezogene Websuche und Übersetzungen
+- Eigener Websuche-Schalter für Gemini ergänzt; die Suche verwendet den konfigurierten SearXNG-Server.
+- Eigener Websuche-Schalter für GitHub Copilot ergänzt; die Suche verwendet ebenfalls den konfigurierten SearXNG-Server.
+- Die Schalterzustände für Gemini und GitHub Copilot werden getrennt gespeichert und beim Anbieterwechsel wiederhergestellt.
+- In der Chat-Kopfzeile wird abhängig vom aktiven KI-Anbieter nur der zugehörige Websuche-Schalter angezeigt.
+- Die neuen Schalterbeschriftungen und Tooltips sind vollständig deutsch und englisch lokalisiert.
+- README und CHANGELOG um die anbieterbezogene Websuche ergänzt.
+- Die Versionsnummer bleibt unverändert bei 1.15.2.
+# Weitere englische Lokalisierungen
+- Gemini- und GitHub-Copilot-Beschriftungen in den Einstellungen werden über die Übersetzungstabelle angezeigt.
+- Englische Hilfetexte zu Gemini-API-Schlüssel, automatischer Modellauswahl und GitHub-Copilot-Anmeldung ergänzt.
+- Dynamische Statusmeldungen zur Anzahl geladener Gemini- und Copilot-Modelle werden auch auf Englisch korrekt dargestellt.
+- Statusmeldungen beim Anbieterwechsel sowie Modelllisten-Fehler werden übersetzt.
+- Ollama-Kontextgrößen verwenden in der englischen Oberfläche das englische Tausendertrennzeichen und die Beschriftung „tokens“.
+- Die Auswahl des Programmiermodus-Timeouts zeigt in der englischen Oberfläche „minutes“ statt „Minuten“.
+- README und CHANGELOG aktualisiert.
+
 ## 1.15.1 - Google Gemini als vierten KI-Anbieter ergänzt.
 - Ollama-Start vorhandener Python-Projekte korrigiert: Bei einem eindeutigen Startauftrag werden keine Neuprojekt-Anweisungen und keine Gedächtniswerkzeuge mehr an das Modell übergeben; Ollama erhält ausschließlich `run_project_command` und soll `python3 main.py` aufrufen.
 - Werkzeugfreigabe bleibt serverseitig verbindlich: nicht angebotene native Ollama-Werkzeugaufrufe werden abgewiesen und nicht ausgeführt.

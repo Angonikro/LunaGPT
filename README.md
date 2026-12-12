@@ -1,4 +1,4 @@
-# LunaGPT 1.15.1
+# LunaGPT 1.15.2
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -8,6 +8,8 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 
 ## Funktionen
 - Ollama-Internetsuche: Originalfrage und SearXNG-Recherche werden getrennt übergeben; Suchtreffer bleiben Quellenmaterial im Systemkontext und verändern nicht die Nutzernachricht.
+- Anbieterbezogene Websuche: GPT verwendet die integrierte OpenAI-Websuche, Ollama seine separate Suche pro Nachricht über SearXNG und Gemini sowie GitHub Copilot jeweils einen eigenen, dauerhaft gespeicherten Websuche-Schalter für SearXNG. In der Oberfläche wird der passende Schalter abhängig vom aktiven KI-Anbieter angezeigt.
+- Gemini-Bildanhänge: PNG, JPEG, WebP und GIF werden zusammen mit der aktuellen Nachricht direkt an Gemini übertragen.
 - Zweisprachiges Rechtsklick-Kontextmenü im Projektmanager-Editor (Deutsch/Englisch) mit Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen, Löschen und Alles auswählen.
 - Ausführliche integrierte Hilfe mit Schritt-für-Schritt-Anleitung für Chats, Arbeitsbereich, Projektstart und Paketierung
 - Projektpaketierung direkt im ausgewählten Projektordner: vorhandenes build_release.sh ohne sudo ausführen und ZIP/DEB anschließend prüfen
@@ -19,6 +21,8 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - GitHub-Copilot-Programmieraufträge verwenden den einstellbaren Programmiermodus-Timeout statt des SDK-Standardlimits von 60 Sekunden; bereits empfangene finale Antworten werden auch dann übernommen, wenn das nachgelagerte `session.idle`-Ereignis ausbleibt.
 - Anmeldung Google-Gemini
 - Google-Gemini-Programmieraufträge verwenden dieselbe einstellbare Timeout-Grenze wie Ollama und GitHub Copilot (5–30 Minuten); es gibt keine separate Gemini-Timeout-Einstellung.
+- Englische Lokalisierung der Gemini- und GitHub-Copilot-Einstellungen vervollständigt: Modellbeschriftungen, API-Schlüssel-Hinweise, automatische Modellauswahl, Tooltips und Statusmeldungen werden übersetzt; die dynamische Anzahl geladener Modelle wird korrekt angezeigt.
+- Englische Anzeigeformate für Ollama-Kontextgröße und Programmiermodus-Timeout ergänzt (Komma als Tausendertrennzeichen sowie „minutes“/„tokens“).
 - Gemini bietet Auto und eine manuelle Modellauswahl. Auto liest die für den API-Schlüssel verfügbaren Gemini-Modelle über die Google Models API aus (nur `generateContent`-fähige Gemini-Modelle) und bevorzugt stabile Pro-Modelle, danach stabile Flash-Modelle. Eigene Modell-IDs können weiterhin eingegeben werden.
 - Gemini-Werkzeugaufrufe werden auf vollständige Funktionsnamen und gültige Argumente geprüft; fehlerhafte API-Funktionsaufrufe erhalten eine konkrete Diagnose.
 - Native Ollama-Werkzeugaufrufe werden vor der Ausführung gegen die tatsächlich freigegebene Werkzeugliste geprüft; nicht angebotene Werkzeugnamen werden sicher abgewiesen.
@@ -720,9 +724,3 @@ dpkg-deb -c dist/lunagpt_1.15.1_all.deb
 - `CHANGELOG.md` – Versionshistorie
 
 73 de DO2QG Andreas
-
-### Version 1.15.0 – Anhänge direkt im Projekt
-
-- Anhänge können auf ausdrücklichen Auftrag direkt in den ausgewählten Projektordner kopiert werden.
-- ZIP- und DEB-Dateien können direkt im Projektordner entpackt werden, ohne den Umweg über den Chat-Arbeitsbereich.
-- Die Funktionen erfordern die aktivierte Projekt-Schreibfreigabe. Vorhandene Dateien werden nicht überschrieben; unsichere Archivpfade und symbolische Links werden abgewiesen.
