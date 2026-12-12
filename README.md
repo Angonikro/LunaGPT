@@ -1,4 +1,4 @@
-# LunaGPT 1.15.2
+# LunaGPT 1.15.3
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -49,6 +49,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
 - Gute Programmier Unterstützung für ChatGPT, Gemini und Github-Copilot, unter Ollama bedingt getestet. gemma4 und qwen3.5 funktionieren im moment am besten, weitere folgen.
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
+- Bildmodus erkennen und beenden. Wenn ein Bild angehängt oder ein Bildkontext im aktuellen Chat aktiv ist, zeigt LunaGPT oberhalb des Eingabefeldes den Status **„Bildmodus aktiv“** an. Über **„Bildmodus beenden“** kann der Bildmodus direkt in der Oberfläche ausgeschaltet werden. Dabei werden der gespeicherte Bildkontext und noch nicht gesendete Anhänge verworfen. Die bisherigen Sprachbefehle zum Beenden des Bildmodus funktionieren weiterhin. Ein später neu angehängtes Bild startet wieder eine Bildanalyse.
 
 ## Menüleiste
 
@@ -618,7 +619,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.1_all.deb
+sudo apt install ./lunagpt_1.15.3_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -709,8 +710,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.1_all.deb
-dpkg-deb -c dist/lunagpt_1.15.1_all.deb
+dpkg-deb -I dist/lunagpt_1.15.3_all.deb
+dpkg-deb -c dist/lunagpt_1.15.3_all.deb
 ```
 
 ## Projektstruktur

@@ -6193,8 +6193,13 @@ class SettingsDialog(QDialog):
         return devices
 
     def test_sound(self):
-        if self._sound_worker is not None and self._sound_worker.isRunning():
-            return
+        if self._sound_worker is not None:
+            try:
+                if self._sound_worker.isRunning():
+                    return
+            except RuntimeError:
+                # Qt-Objekt wurde bereits freigegeben; Referenz bereinigen.
+                self._sound_worker = None
         self.test_sound_btn.setEnabled(False)
         self.test_sound_btn.setText(tr("Teste Audio …"))
         settings = (self.voice.currentData() or "de", self.speed.value(), self.pitch.value(),
@@ -6202,7 +6207,18 @@ class SettingsDialog(QDialog):
         self._sound_worker = FunctionWorker(lambda: self._run_sound_test(*settings), parent=self)
         self._sound_worker.done.connect(lambda _result: self._sound_test_finished(None))
         self._sound_worker.failed.connect(self._sound_test_finished)
+        # QThread.finished wird erst ausgelöst, wenn run() wirklich beendet ist.
+        # done/failed können bereits vorher eintreffen; deshalb die Referenz
+        # nicht dort wiederverwenden, sondern erst nach dem echten Thread-Ende.
+        self._sound_worker.finished.connect(self._sound_worker_finished)
         self._sound_worker.start()
+
+    def _sound_worker_finished(self):
+        # Alte QThread-Instanz freigeben, damit der nächste Test garantiert
+        # einen frischen Worker starten kann (auch bei schnellem Mehrfachklick).
+        self._sound_worker = None
+        self.test_sound_btn.setEnabled(True)
+        self.test_sound_btn.setText(tr("🔊 Testton / Stimme testen"))
 
     @staticmethod
     def _run_sound_test(voice, speed, pitch, volume, output_device):
@@ -9303,7 +9319,19 @@ class MainWindow(QMainWindow):
         self.thinking_timer = QTimer(self)
         self.thinking_timer.setInterval(420)
         self.thinking_timer.timeout.connect(self._animate_thinking)
-        self.attachlabel=QLabel(tr("Keine Anhänge")); self.attachlabel.setObjectName("muted"); ml.addWidget(self.attachlabel)
+        image_mode_row = QHBoxLayout()
+        self.attachlabel=QLabel(tr("Keine Anhänge")); self.attachlabel.setObjectName("muted"); image_mode_row.addWidget(self.attachlabel, 1)
+        self.image_mode_status = QLabel(tr("🖼 Bildmodus aktiv"))
+        self.image_mode_status.setObjectName("imageModeActive")
+        self.image_mode_status.setStyleSheet("QLabel#imageModeActive { background:#245c3b; color:#ffffff; border:1px solid #3b9b60; border-radius:8px; padding:5px 10px; font-weight:700; }")
+        image_mode_row.addWidget(self.image_mode_status)
+        self.end_image_mode_btn = QPushButton(tr("Bildmodus beenden"))
+        self.end_image_mode_btn.setToolTip(tr("Bildkontext für diesen Chat beenden und mit reinem Text fortfahren."))
+        self.end_image_mode_btn.clicked.connect(self.end_image_mode_from_button)
+        image_mode_row.addWidget(self.end_image_mode_btn)
+        ml.addLayout(image_mode_row)
+        self.image_mode_status.hide()
+        self.end_image_mode_btn.hide()
         self.input=AttachmentTextEdit(self)
         self.input.setPlaceholderText(tr("Schreibe Luna eine Nachricht …  (Enter = Senden, Umschalt+Enter = neue Zeile)"))
         self.input.setFixedHeight(105)
@@ -9329,6 +9357,7 @@ class MainWindow(QMainWindow):
         self.apply_theme()
         self.update_workspace_display()
         self.update_project_display()
+        self.update_image_mode_ui()
         self.refresh_chats()
         self.update_api_status()
         if self.ai_provider_switch.currentData() == "ollama":
@@ -9748,6 +9777,31 @@ class MainWindow(QMainWindow):
                 widget.blockSignals(False)
         self.update_workspace_display()
         self.update_project_display()
+        self.update_image_mode_ui()
+
+    def update_image_mode_ui(self):
+        """Keep the visible image-mode indicator synchronized with chat state and attachments."""
+        chat_id = str(self.current_chat or "")
+        has_image_attachment = any(isinstance(item, dict) and item.get("image") for item in getattr(self, "attachments", []))
+        active = bool(chat_id and chat_id in getattr(self, "_chat_image_context", {})) or has_image_attachment
+        if hasattr(self, "image_mode_status"):
+            self.image_mode_status.setVisible(active)
+        if hasattr(self, "end_image_mode_btn"):
+            self.end_image_mode_btn.setVisible(active)
+
+    def end_image_mode_from_button(self):
+        """End image mode immediately without sending a chat message."""
+        chat_id = str(self.current_chat or "")
+        if chat_id:
+            self._chat_image_context.pop(chat_id, None)
+            if self.config.get("provider", "openai") == "ollama":
+                self._chat_text_only_mode.add(chat_id)
+        # Wie beim Sprachbefehl werden beim Beenden alle noch nicht gesendeten
+        # Anhänge verworfen, damit der nächste Auftrag garantiert textbasiert ist.
+        self.attachments = []
+        self.update_attachment_label()
+        self.update_image_mode_ui()
+        self.status.setText(tr("Bildmodus beendet – du kannst mit Text weiterschreiben."))
 
     def update_workspace_display(self):
         self.workspacepath.setText(tr("Aktueller Chat:\n") + str(self.current_chat_workspace()))
@@ -10932,6 +10986,7 @@ class MainWindow(QMainWindow):
     def update_attachment_label(self):
         if not self.attachments:
             self.attachlabel.setText(tr("Keine Anhänge"))
+            self.update_image_mode_ui()
             return
         descriptions = []
         for item in self.attachments:
@@ -10939,6 +10994,7 @@ class MainWindow(QMainWindow):
             suffix = f" – {chars:,} Zeichen eingelesen".replace(",", ".") if chars else ""
             descriptions.append(f"{item.get('name', 'Datei')}{suffix}")
         self.attachlabel.setText(tr("Anhänge: ") + ", ".join(descriptions))
+        self.update_image_mode_ui()
 
     def add_dropped_files(self, paths):
         valid=[path for path in paths if path and os.path.isfile(path)]
@@ -11161,6 +11217,7 @@ class MainWindow(QMainWindow):
             elif error:
                 QMessageBox.warning(self,tr("Datei nicht lesbar"),tr(error))
         self.update_attachment_label()
+        self.update_image_mode_ui()
         self.status.setText(tr(f"{added} Datei(en) im Hintergrund eingelesen"))
 
     def _animate_thinking(self):
@@ -11245,6 +11302,7 @@ class MainWindow(QMainWindow):
         if image_context_ended:
             self._chat_image_context.pop(originating_chat_id, None)
             self._chat_text_only_mode.add(originating_chat_id)
+        self.update_image_mode_ui()
 
         text_only_mode = (
             self.config.get("provider", "openai") == "ollama"
@@ -11294,6 +11352,7 @@ class MainWindow(QMainWindow):
                               "display": display, "ui_mode": response_mode,
                               "text_only_mode": text_only_mode}
         self.input.clear(); self.attachments=[]; self.attachlabel.setText(tr("Keine Anhänge"))
+        self.update_image_mode_ui()
         self.web_search_toggle.setChecked(False)
         self.sendbtn.setEnabled(False); self.progress.show(); self.status.setText(tr("Nachricht wird gespeichert …")); self._set_thinking(True)
         self.send_prepare_worker = SendPreparationWorker(originating_chat_id, display, text, parent=self)

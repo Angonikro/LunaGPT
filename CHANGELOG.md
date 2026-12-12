@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 1.15.3 – Wiederholter MBROLA-Soundtest
+- Fehlerbehebung: Nach einem abgeschlossenen Soundtest wird die QThread-Referenz erst beim tatsächlichen Thread-Ende freigegeben. Dadurch kann der Test nach erneutem Stimmenwechsel zuverlässig wieder gestartet werden.
+- Ein veraltetes Qt-Thread-Objekt wird beim nächsten Teststart sicher bereinigt.
+# Bildmodus-Anzeige
+- Hinzugefügt Bildmodus-Anzeige und die Schaltfläche „Bildmodus beenden“ .
+- Vorhandene Sprachbefehle zum Beenden des Bildmodus bleiben erhalten.
+
 ## 1.15.2 – Gemini-Bildanhänge
 - Bildanhänge aus der aktuellen Chatnachricht werden an Gemini als native `inlineData`-Bildteile mit MIME-Typ und Base64-Bilddaten übertragen.
 - Unterstützte Bildformate: PNG, JPEG, WebP und GIF; lokale Bildpfade werden ebenfalls verarbeitet.
@@ -820,3 +827,11 @@
 - Dateiwerkzeuge können angehängte Originaldateien unverändert in den Arbeitsbereich kopieren.
 - ZIP- und DEB-Archive werden mit Pfad-, Mengen- und Größenprüfungen extrahiert.
 - Datenbank-Fix und Streaming-Responses-API bleiben erhalten.
+
+## Version 1.15.2 – Ergänzung Bildmodus-Anzeige
+
+- Der aktive Bildmodus wird jetzt direkt oberhalb des Eingabefeldes sichtbar mit „Bildmodus aktiv“ angezeigt.
+- Über die Schaltfläche „Bildmodus beenden“ lässt sich der Bildmodus sofort beenden, ohne dafür eine Chatnachricht senden zu müssen.
+- Beim Beenden werden der gespeicherte Bildkontext und noch nicht gesendete Anhänge verworfen; bei Ollama wird für den aktuellen Chat in den Textmodus gewechselt.
+- Die Anzeige aktualisiert sich beim Anhängen eines Bildes, beim Wechsel zwischen Chats sowie beim Beenden per Schaltfläche oder bisherigem Sprachbefehl.
+- Die vorhandenen Sprachbefehle und die Versionsnummer 1.15.2 bleiben erhalten.
