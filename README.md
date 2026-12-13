@@ -1,4 +1,4 @@
-# LunaGPT 1.15.3
+# LunaGPT 1.15.4
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
@@ -10,6 +10,8 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Ollama-Internetsuche: Originalfrage und SearXNG-Recherche werden getrennt übergeben; Suchtreffer bleiben Quellenmaterial im Systemkontext und verändern nicht die Nutzernachricht.
 - Anbieterbezogene Websuche: GPT verwendet die integrierte OpenAI-Websuche, Ollama seine separate Suche pro Nachricht über SearXNG und Gemini sowie GitHub Copilot jeweils einen eigenen, dauerhaft gespeicherten Websuche-Schalter für SearXNG. In der Oberfläche wird der passende Schalter abhängig vom aktiven KI-Anbieter angezeigt.
 - Gemini-Bildanhänge: PNG, JPEG, WebP und GIF werden zusammen mit der aktuellen Nachricht direkt an Gemini übertragen.
+- Unabhängig zuschaltbare Diagnoseausgaben für Ollama, GitHub Copilot, Gemini und GPT: Werkzeugaufrufe und -ergebnisse werden bei aktivierter Option im jeweiligen Chat protokolliert.
+- Gemini-Programmiermodus: aufgabenbezogene Auswahl der benötigten LunaGPT-Werkzeuge und präzisere Anweisungen für Projektzugriff, Dateiänderungen, Tests und Builds.
 - Zweisprachiges Rechtsklick-Kontextmenü im Projektmanager-Editor (Deutsch/Englisch) mit Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen, Löschen und Alles auswählen.
 - Ausführliche integrierte Hilfe mit Schritt-für-Schritt-Anleitung für Chats, Arbeitsbereich, Projektstart und Paketierung
 - Projektpaketierung direkt im ausgewählten Projektordner: vorhandenes build_release.sh ohne sudo ausführen und ZIP/DEB anschließend prüfen
@@ -619,7 +621,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.3_all.deb
+sudo apt install ./lunagpt_1.15.4_all.deb
 # Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -710,8 +712,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.3_all.deb
-dpkg-deb -c dist/lunagpt_1.15.3_all.deb
+dpkg-deb -I dist/lunagpt_1.15.4_all.deb
+dpkg-deb -c dist/lunagpt_1.15.4_all.deb
 ```
 
 ## Projektstruktur

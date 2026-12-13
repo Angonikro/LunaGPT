@@ -18,10 +18,12 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
 UI_TRANSLATIONS = {
     "Ollama-Diagnoseausgabe im Chat anzeigen": "Show Ollama diagnostics in chat",
     "GitHub-Copilot-Diagnoseausgabe im Chat anzeigen": "Show GitHub Copilot diagnostics in chat",
+    "Gemini-Diagnoseausgabe im Chat anzeigen": "Show Gemini diagnostics in chat",
+    "GPT-Diagnoseausgabe im Chat anzeigen": "Show GPT diagnostics in chat",
     "Diagnoseausgaben": "Diagnostic output",
     "Zeigt technische Protokolleinträge und Werkzeugaufrufe von Ollama im Programmiermodus und speichert sie im Chat.": "Shows Ollama technical log entries and tool calls in programming mode and saves them in the chat.",
     "Zeigt SDK-Ereignisse, Werkzeugaufrufe, Ergebnisse und Fehler von GitHub Copilot im Programmiermodus und speichert sie im Chat.": "Shows GitHub Copilot SDK events, tool calls, results and errors in programming mode and saves them in the chat.",
-    "Beide Diagnoseausgaben sind unabhängig voneinander und standardmäßig ausgeschaltet. Fehlermeldungen der normalen Fehlerbehandlung bleiben erhalten.": "Both diagnostic outputs can be controlled independently and are disabled by default. Normal error handling and error messages remain active.",
+    "Alle Diagnoseausgaben sind unabhängig voneinander und standardmäßig ausgeschaltet. Fehlermeldungen der normalen Fehlerbehandlung bleiben erhalten.": "All diagnostic outputs can be controlled independently and are disabled by default. Normal error handling and error messages remain active.",
     'Internetsuche': 'Web search', 'SearXNG-Serveradresse': 'SearXNG server address', 'Für die optionale Internetsuche. Standard: http://127.0.0.1:8888': 'For optional web search. Default: http://127.0.0.1:8888', 'Nur für diese Nachricht: SearXNG-Suche und Webseiteninhalte an Ollama übergeben.': 'For this message only: send SearXNG search results and page content to Ollama.',
     'Die maximale Kontextgröße hängt vom Modell und dem verfügbaren RAM/VRAM ab.': 'The maximum context size depends on the model and available RAM/VRAM.',
     'Große Kontextfenster benötigen deutlich mehr RAM/VRAM. Das Modell kann ein eigenes Maximum haben.': 'Large context windows require significantly more RAM/VRAM. The model may have its own maximum.',
@@ -3055,7 +3057,7 @@ def _explicit_project_build_request(messages):
     return asks_build and refers_to_project
 
 
-def _agent_run(url, token, model, messages, use_web, attachments, chat_id=None, workspace_dir=None, project_dir=None, project_read_enabled=False, project_write_enabled=False, project_exec_enabled=False, project_folder_callback=None):
+def _agent_run(url, token, model, messages, use_web, attachments, chat_id=None, workspace_dir=None, project_dir=None, project_read_enabled=False, project_write_enabled=False, project_exec_enabled=False, project_folder_callback=None, protocol_callback=None):
     tools=AgentTools(attachments, chat_id, workspace_dir, project_dir, project_read_enabled, project_write_enabled, project_exec_enabled, project_folder_callback)
     conversation=[]
     instructions=""
@@ -3129,11 +3131,15 @@ Der Nutzer hat bereits die vollständige Zweisprachigkeit einer bestehenden App 
     project_build_command_results = []
     build_followthrough_nudges = 0
     for _ in range(80):
+        if callable(protocol_callback):
+            protocol_callback({"provider":"GPT","kind":"request","model":str(model),"step":_+1,"available_tools":[item.get("name") for item in AGENT_TOOLS]})
         data=_response_json(url,token,model,conversation,use_web)
         output=data.get("output",[])
         if not output:
             return "(Keine Antwort erhalten.)"
         calls=[x for x in output if x.get("type")=="function_call"]
+        if callable(protocol_callback):
+            protocol_callback({"provider":"GPT","kind":"response","step":_+1,"function_calls":[{"name":x.get("name"),"arguments":x.get("arguments")} for x in calls],"output_types":[x.get("type") for x in output]})
         # Preserve the model's output items so function_call_output call_ids match.
         conversation.extend(output)
         if not calls:
@@ -3225,6 +3231,8 @@ Der Nutzer hat bereits die vollständige Zweisprachigkeit einer bestehenden App 
                     project_audit_after_write = False
                 elif successful_project_writes and name in ("analyze_project","list_project_files","check_project_python"):
                     project_audit_after_write = True
+            if callable(protocol_callback):
+                protocol_callback({"provider":"GPT","kind":"tool_result","tool":name,"result":result})
             conversation.append({"type":"function_call_output","call_id":call.get("call_id"),"output":json.dumps(result,ensure_ascii=False)})
     return "Die KI hat das Werkzeug-Limit von 80 Schritten erreicht. Der Arbeitsbereich bleibt für diesen Chat erhalten: " + str(tools.root) + ". Sende eine Folgeanweisung in diesem Chat, um dort fortzufahren."
 
@@ -5238,7 +5246,16 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
                        config.get("project_exec_enabled", False), project_folder_callback,
                        programming_timeout_seconds)
     system = "\n\n".join(str(m.get("content", "")) for m in messages if m.get("role") == "system")
-    system += "\n\nDu bist LunaGPT mit Zugriff auf die geprüften LunaGPT-Werkzeuge. Nutze sie bei ausdrücklich beauftragter Dateiarbeit.\n"
+    latest_user_text = next((_message_plain_text(item) for item in reversed(messages)
+                             if isinstance(item, dict) and item.get("role") == "user"), "")
+    selected_tool_definitions = _ollama_select_tools(latest_user_text, agent, bool(attachments))
+    if not selected_tool_definitions:
+        selected_tool_definitions = []
+    system += "\n\nDu bist LunaGPT mit Zugriff auf die geprüften LunaGPT-Werkzeuge. Nutze ausschließlich die für diesen Auftrag bereitgestellten Werkzeuge. Arbeite bei ausdrücklich beauftragter Programmierarbeit praktisch: untersuche zuerst Projektstruktur und vorhandene Dateien, ändere gezielt den Quellcode, führe angeforderte Syntaxprüfungen, Tests und Builds aus, werte deren echte Ausgaben aus und korrigiere Fehler. Bei punktuellen Änderungen an großen Dateien bevorzuge patch_project_file statt die ganze Datei neu zu schreiben. Erstelle vor dem Überschreiben vorhandener Dateien die vorgesehenen Sicherungen über die Werkzeugfunktionen. Wenn ein neues Projekt in einem ausgewählten Projekt-Hauptordner angelegt werden soll, erstelle dafür zuerst einen eigenen direkten Unterordner und registriere genau diesen Projektordner mit register_new_project_folder, bevor du darin baust oder startest. Für Python-Projekte verwende Python-Dateien und erzeuge keine CMakeLists.txt oder C++-Dateien, sofern der Nutzer das nicht verlangt. Führe Programme und Builds nur aus, wenn die Ausführungsfreigabe aktiv ist und der Auftrag dies verlangt. Behaupte niemals, Dateien erstellt, Programme gestartet oder Pakete gebaut zu haben, wenn ein Werkzeug dies nicht bestätigt hat. Verwende keine nicht bereitgestellten Werkzeugnamen und umgehe niemals Freigaben oder Pfadprüfungen.\n"
+    if agent.project_root:
+        system += "\nAUSGEWÄHLTER PROJEKTORDNER: " + str(agent.project_root) + ". Lesezugriff=" + ("freigegeben" if agent.project_read_enabled else "NICHT freigegeben") + "; Schreibzugriff=" + ("freigegeben" if agent.project_write_enabled else "NICHT freigegeben") + "; Build-/Befehlsausführung=" + ("freigegeben" if agent.project_exec_enabled else "NICHT freigegeben") + ". Arbeite ausschließlich innerhalb dieses Projektordners und verwende nur die entsprechend freigegebenen Projektwerkzeuge. Lege bei fehlender Freigabe keine Ausweichdateien im Chat-Arbeitsbereich an.\n"
+    else:
+        system += "\nEs ist kein lokaler Projektordner ausgewählt. Erstelle und bearbeite Dateien ausschließlich im chatbezogenen LunaGPT-Arbeitsbereich. Verwende relative Pfade und die bereitgestellten Arbeitsbereich-Werkzeuge.\n"
     if use_web:
         latest_user_query = next((_message_plain_text(item) for item in reversed(messages)
                                   if isinstance(item, dict) and item.get("role") == "user"), "").strip()
@@ -5338,7 +5355,7 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
     # Gemini erwartet für jede Function Declaration einen nichtleeren Namen.
     # Defensive Validierung verhindert einen nackten KeyError, falls ein
     # zukünftiges/extern erweitertes Werkzeug kein vollständiges Schema hat.
-    for tool_index, tool in enumerate(AGENT_TOOLS):
+    for tool_index, tool in enumerate(selected_tool_definitions):
         if not isinstance(tool, dict):
             continue
         tool_name = str(tool.get("name") or "").strip()
@@ -5353,6 +5370,9 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
              "tools":[{"functionDeclarations":declarations}],
              "generationConfig":{"temperature":0.2}}
     endpoint="https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(selected_model, safe="") + ":generateContent?key=" + urllib.parse.quote(api_key, safe="")
+    protocol_callback = config.get("_gemini_protocol_callback")
+    if callable(protocol_callback):
+        protocol_callback({"provider":"Google Gemini","kind":"request","model":selected_model,"available_tools":[item.get("name") for item in selected_tool_definitions],"project_directory":str(agent.project_root) if agent.project_root else None,"project_read_enabled":bool(agent.project_read_enabled),"project_write_enabled":bool(agent.project_write_enabled),"project_exec_enabled":bool(agent.project_exec_enabled)})
     for step in range(80):
         _ai_check_cancelled()
         remaining = deadline - time.monotonic()
@@ -5438,8 +5458,12 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
             function_call = part.get("functionCall") or part.get("function_call")
             if function_call:
                 calls.append(function_call)
+        if callable(protocol_callback):
+            protocol_callback({"provider":"Google Gemini","kind":"response","step":step+1,"function_calls":[{"name":(c.get("name") or c.get("functionName")),"args":c.get("args",c.get("arguments",{}))} for c in calls]})
         if not calls:
             answer="\n".join(part.get("text", "") for part in parts if isinstance(part, dict) and part.get("text"))
+            if callable(protocol_callback):
+                protocol_callback({"provider":"Google Gemini","kind":"final_response","step":step+1,"text":answer})
             return answer.strip() or "(Keine Textantwort erhalten.)"
         payload["contents"].append(model_content)
         responses=[]
@@ -5467,6 +5491,8 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
                 result=agent.call(name, args)
             except Exception as exc:
                 result={"error":str(exc)}
+            if callable(protocol_callback):
+                protocol_callback({"provider":"Google Gemini","kind":"tool_result","tool":name,"result":result})
             responses.append({"functionResponse":{"name":name,"response":{"result":result}}})
         payload["contents"].append({"role":"user","parts":responses})
     return "Gemini hat das Werkzeug-Limit von 80 Schritten erreicht. Der Projektarbeitsbereich bleibt erhalten: " + str(agent.root)
@@ -5529,12 +5555,24 @@ class Worker(QThread):
         self.protocol_event.emit(content)
 
     def _record_provider_protocol(self, event):
-        if not bool(self.config.get("copilot_diagnostics_enabled", False)):
+        provider = str(event.get("provider", "KI")) if isinstance(event, dict) else "KI"
+        setting = {"GitHub Copilot":"copilot_diagnostics_enabled", "Google Gemini":"gemini_diagnostics_enabled", "Gemini":"gemini_diagnostics_enabled", "GPT":"gpt_diagnostics_enabled"}.get(provider, "")
+        if not setting or not bool(self.config.get(setting, False)):
             return
         # Protokolleinträge bleiben als eigene Assistentennachrichten gespeichert.
-        provider = str(event.get("provider", "KI")) if isinstance(event, dict) else "KI"
-        heading = "🧾 " + ("GitHub-Copilot" if "Copilot" in provider else "Ollama") + "-Kommunikationsprotokoll\n"
-        content = heading + json.dumps(event, ensure_ascii=False, indent=2, default=str)
+        heading_name = {"GitHub Copilot":"GitHub-Copilot", "Google Gemini":"Gemini", "Gemini":"Gemini", "GPT":"GPT"}.get(provider, provider)
+        heading = "🧾 " + heading_name + "-Kommunikationsprotokoll\n"
+        def redact(value):
+            sensitive = ("token", "password", "passwd", "secret", "api_key", "apikey", "authorization", "credential")
+            if isinstance(value, dict):
+                return {str(key): ("[GESCHWÄRZT]" if any(term in str(key).casefold().replace("-", "_") for term in sensitive) else redact(item)) for key, item in value.items()}
+            if isinstance(value, (list, tuple)):
+                return [redact(item) for item in value]
+            if isinstance(value, str):
+                value = re.sub(r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+=*", r"\1[GESCHWÄRZT]", value)
+                value = re.sub(r"\b(?:ghp_|github_pat_)[A-Za-z0-9_]{12,}\b", "[GESCHWÄRZT]", value)
+            return value
+        content = heading + json.dumps(redact(event), ensure_ascii=False, indent=2, default=str)
         dball("INSERT INTO messages(chat_id,role,content,created) VALUES(?,?,?,?)",
               (str(self.chat_id or ""), "assistant", content, datetime.now().isoformat()), False)
         self.protocol_event.emit(content)
@@ -5558,17 +5596,31 @@ class Worker(QThread):
                                             self.attachments, self.chat_id, self.project_folder_registered.emit,
                                             bool(self.config.get("_copilot_web_search", False)))
             elif self.config.get("provider") == "gemini":
+                if self.config.get("gemini_diagnostics_enabled", False):
+                    self.config["_gemini_protocol_callback"] = self._record_provider_protocol
                 answer = _gemini_agent_run(self.config, self.config.get("gemini_model", self.model), self.messages,
                                            self.attachments, self.chat_id, self.project_folder_registered.emit,
                                            bool(self.config.get("_gemini_web_search", False)))
             elif self.config.get("auth_mode") == "chatgpt":
                 token=refresh_if_needed(self.config, save_config)
-                answer=_agent_run("https://api.openai.com/v1/responses",token,self.model,self.messages,self.web,self.attachments,self.chat_id,self.config.get("workspace_dir"),self.config.get("project_dir"),self.config.get("project_read_enabled",False),self.config.get("project_write_enabled",False),self.config.get("project_exec_enabled",False),self.project_folder_registered.emit)
+                if self.config.get("gpt_diagnostics_enabled", False):
+                    self.config["_gpt_protocol_callback"] = self._record_provider_protocol
+                answer=_agent_run("https://api.openai.com/v1/responses",token,self.model,self.messages,self.web,self.attachments,self.chat_id,self.config.get("workspace_dir"),self.config.get("project_dir"),self.config.get("project_read_enabled",False),self.config.get("project_write_enabled",False),self.config.get("project_exec_enabled",False),self.project_folder_registered.emit,self.config.get("_gpt_protocol_callback"))
             else:
-                answer=_agent_run("https://api.openai.com/v1/responses",self.config.get("api_key",""),self.model,self.messages,self.web,self.attachments,self.chat_id,self.config.get("workspace_dir"),self.config.get("project_dir"),self.config.get("project_read_enabled",False),self.config.get("project_write_enabled",False),self.config.get("project_exec_enabled",False),self.project_folder_registered.emit)
+                if self.config.get("gpt_diagnostics_enabled", False):
+                    self.config["_gpt_protocol_callback"] = self._record_provider_protocol
+                answer=_agent_run("https://api.openai.com/v1/responses",self.config.get("api_key",""),self.model,self.messages,self.web,self.attachments,self.chat_id,self.config.get("workspace_dir"),self.config.get("project_dir"),self.config.get("project_read_enabled",False),self.config.get("project_write_enabled",False),self.config.get("project_exec_enabled",False),self.project_folder_registered.emit,self.config.get("_gpt_protocol_callback"))
             _ai_check_cancelled()
             self.done.emit(answer, str(self.chat_id or ""))
         except Exception as e:
+            if not self.cancel_event.is_set() and not isinstance(e, AIRequestCancelled):
+                provider = str(self.config.get("provider", "openai"))
+                if provider == "gemini" and self.config.get("gemini_diagnostics_enabled", False):
+                    self._record_provider_protocol({"provider":"Google Gemini","kind":"error","error":str(e)})
+                elif provider == "copilot" and self.config.get("copilot_diagnostics_enabled", False):
+                    self._record_provider_protocol({"provider":"GitHub Copilot","kind":"error","error":str(e)})
+                elif provider == "openai" and self.config.get("gpt_diagnostics_enabled", False):
+                    self._record_provider_protocol({"provider":"GPT","kind":"error","error":str(e)})
             if self.cancel_event.is_set() or isinstance(e, AIRequestCancelled):
                 self.cancelled.emit()
             else:
@@ -5886,9 +5938,17 @@ class SettingsDialog(QDialog):
         self.copilot_diagnostics = QCheckBox(tr("GitHub-Copilot-Diagnoseausgabe im Chat anzeigen"))
         self.copilot_diagnostics.setChecked(bool(config.get("copilot_diagnostics_enabled", False)))
         self.copilot_diagnostics.setToolTip(tr("Zeigt SDK-Ereignisse, Werkzeugaufrufe, Ergebnisse und Fehler von GitHub Copilot im Programmiermodus und speichert sie im Chat."))
+        self.gemini_diagnostics = QCheckBox(tr("Gemini-Diagnoseausgabe im Chat anzeigen"))
+        self.gemini_diagnostics.setChecked(bool(config.get("gemini_diagnostics_enabled", False)))
+        self.gemini_diagnostics.setToolTip(tr("Zeigt Gemini-Anfragen, bereitgestellte Werkzeuge, Function Calls, Ergebnisse und Fehler im Programmiermodus und speichert sie im Chat."))
+        self.gpt_diagnostics = QCheckBox(tr("GPT-Diagnoseausgabe im Chat anzeigen"))
+        self.gpt_diagnostics.setChecked(bool(config.get("gpt_diagnostics_enabled", False)))
+        self.gpt_diagnostics.setToolTip(tr("Zeigt GPT-Anfragen, Function Calls, Werkzeugergebnisse und Fehler im Programmiermodus und speichert sie im Chat."))
         layout.addRow(tr("Diagnoseausgaben"), self.ollama_diagnostics)
         layout.addRow("", self.copilot_diagnostics)
-        layout.addRow("", QLabel(tr("Beide Diagnoseausgaben sind unabhängig voneinander und standardmäßig ausgeschaltet. Fehlermeldungen der normalen Fehlerbehandlung bleiben erhalten.")))
+        layout.addRow("", self.gemini_diagnostics)
+        layout.addRow("", self.gpt_diagnostics)
+        layout.addRow("", QLabel(tr("Alle Diagnoseausgaben sind unabhängig voneinander und standardmäßig ausgeschaltet. Fehlermeldungen der normalen Fehlerbehandlung bleiben erhalten.")))
         layout.addRow(tr("Ollama-Kontextgröße"), self.ollama_context)
         layout.addRow("", self.ollama_context_note)
         layout.addRow("", self.ollama_think)
@@ -6271,6 +6331,8 @@ class SettingsDialog(QDialog):
             "gemini_model": self.gemini_model.currentText().strip() or "auto",
             "ollama_diagnostics_enabled": self.ollama_diagnostics.isChecked(),
             "copilot_diagnostics_enabled": self.copilot_diagnostics.isChecked(),
+            "gemini_diagnostics_enabled": self.gemini_diagnostics.isChecked(),
+            "gpt_diagnostics_enabled": self.gpt_diagnostics.isChecked(),
             "ollama_num_ctx": int(self.ollama_context.currentData() or 4096),
             "ollama_think": not self.ollama_think.isChecked(),
             "searxng_url": self.searxng_url.text().strip() or "http://127.0.0.1:8888",

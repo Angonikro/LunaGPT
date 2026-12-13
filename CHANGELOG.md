@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 1.15.4 – Einheitliche KI-Diagnose und gezieltere Gemini-Werkzeuge
+- Einstellungen: Diagnoseausgaben für Ollama, GitHub Copilot, Gemini und GPT sind jetzt jeweils separat zuschaltbar und standardmäßig ausgeschaltet.
+- GPT-Diagnose: Anfragen, Function-Calling-Aufrufe, Werkzeugergebnisse und finale Antworten werden bei aktivierter Option als eigene Protokolleinträge im jeweiligen Chat gespeichert.
+- Gemini-Diagnose: Anfragen, bereitgestellte Werkzeuge, Function Calls, Werkzeugergebnisse und finale Antworten werden bei aktivierter Option im jeweiligen Chat protokolliert.
+- Gemini erhält nun dieselbe aufgabenbezogene Werkzeugauswahl wie GitHub Copilot/Ollama, statt bei jeder Anfrage pauschal alle Werkzeugdefinitionen zu erhalten.
+- Gemini erhält präzisere Arbeitsanweisungen für Dateiänderungen, Tests, Builds und den Umgang mit ausgewähltem Projektordner sowie dessen Freigaben.
+- Bestehende OpenAI-, GitHub-Copilot- und Ollama-Ausführung sowie deren vorhandene Diagnoseeinstellungen bleiben erhalten.
+
+
 ## 1.15.3 – Wiederholter MBROLA-Soundtest
 - Fehlerbehebung: Nach einem abgeschlossenen Soundtest wird die QThread-Referenz erst beim tatsächlichen Thread-Ende freigegeben. Dadurch kann der Test nach erneutem Stimmenwechsel zuverlässig wieder gestartet werden.
 - Ein veraltetes Qt-Thread-Objekt wird beim nächsten Teststart sicher bereinigt.
