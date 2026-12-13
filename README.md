@@ -49,7 +49,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Python und c++ Programmierung möglich.
 - Ollama-Programmiermodus: JSON-Werkzeugaufrufe im Qwen-Format `{"function": "werkzeugname", "arguments": {...}}` werden erkannt, schema-geprüft und ausgeführt statt als Chattext angezeigt zu werden.
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
-- Gute Programmier Unterstützung für ChatGPT, Gemini und Github-Copilot, unter Ollama bedingt getestet. gemma4 und qwen3.5 funktionieren im moment am besten, weitere folgen.
+- Gute Programmier Unterstützung für ChatGPT, Gemini und Github-Copilot, unter Ollama bedingt getestet. gemma4, qwen3.5 und ministral-3 funktionieren im moment am besten.
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
 - Bildmodus erkennen und beenden. Wenn ein Bild angehängt oder ein Bildkontext im aktuellen Chat aktiv ist, zeigt LunaGPT oberhalb des Eingabefeldes den Status **„Bildmodus aktiv“** an. Über **„Bildmodus beenden“** kann der Bildmodus direkt in der Oberfläche ausgeschaltet werden. Dabei werden der gespeicherte Bildkontext und noch nicht gesendete Anhänge verworfen. Die bisherigen Sprachbefehle zum Beenden des Bildmodus funktionieren weiterhin. Ein später neu angehängtes Bild startet wieder eine Bildanalyse.
 
