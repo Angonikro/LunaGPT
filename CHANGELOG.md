@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.6 - Trennung von Desktop-App-Start und Projektstart
+- Der Programmiermodus stellt das Desktop-Startwerkzeug `start_allowed_application` den KI-Anbietern nicht mehr bereit.
+- Projektanwendungen werden im Programmiermodus ausschließlich über die vorhandenen Projekt-/Arbeitsbereich-Werkzeuge gestartet.
+- Die Trennung gilt für Ollama, GPT/OpenAI, GitHub Copilot und Google Gemini.
+- Im allgemeinen Chat bleibt der bisherige Start freigegebener Desktop-Anwendungen erhalten.
+- Die freigegebenen Anwendungen werden weiterhin dynamisch aus den LunaGPT-Einstellungen gelesen; es sind keine konkreten App-Namen im Programmcode hinterlegt.
+- Die bestehende Freigabeliste und deren Verwaltung wurden nicht verändert.
+
 ## 1.15.5 - Hinzugefügt Anzahl des Chatverlaufs mit senden
 - Separate Einstellung für die Anzahl vorheriger Chatnachrichten für GPT / OpenAI, Ollama, GitHub Copilot und Google Gemini.
 - Auswahl von 5 bis 50 Nachrichten in 5er-Schritten; Standardwert 20.

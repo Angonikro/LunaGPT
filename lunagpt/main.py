@@ -2902,10 +2902,10 @@ class AgentTools:
             return {"success":True,"version":version,"repository_zip":str(output),"deb":str(deb_out),"repository_files":count,"zip_bytes":output.stat().st_size,"deb_bytes":deb_out.stat().st_size,"deb_version":deb_version,"python_files_syntax_checked":len(pyfiles),"zip_integrity":"ok","zip_structure":"ok","clean_zip_rebuild":"ok","rebuilt_deb_metadata":"version "+version+", architecture all","deb_metadata":"ok","build_stdout":build.stdout[-2500:],"workspace":str(self.root),"github_uploaded":False}
         raise ValueError("Unbekanntes Werkzeug")
 
-def _response_json(url, token, model, conversation, use_web=False):
+def _response_json(url, token, model, conversation, use_web=False, available_tools=None):
     # Die verwendete Responses-API erwartet hier einen SSE-Stream. Ohne stream=true
     # antwortet der Dienst mit HTTP 400: "Stream must be set to true".
-    payload={"model":model,"input":conversation,"tools":AGENT_TOOLS,"tool_choice":"auto","store":False,"stream":True}
+    payload={"model":model,"input":conversation,"tools":(available_tools if available_tools is not None else AGENT_TOOLS),"tool_choice":"auto","store":False,"stream":True}
     if use_web: payload["tools"] += [{"type":"web_search"}]
     req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"text/event-stream"},method="POST")
     try:
@@ -3120,12 +3120,18 @@ def _explicit_project_build_request(messages):
 
 def _agent_run(url, token, model, messages, use_web, attachments, chat_id=None, workspace_dir=None, project_dir=None, project_read_enabled=False, project_write_enabled=False, project_exec_enabled=False, project_folder_callback=None, protocol_callback=None, allowed_applications=None):
     tools=AgentTools(attachments, chat_id, workspace_dir, project_dir, project_read_enabled, project_write_enabled, project_exec_enabled, project_folder_callback, allowed_applications=allowed_applications)
+    programming_mode = _messages_use_programming_mode(messages)
+    available_tools = [item for item in AGENT_TOOLS
+                       if not (programming_mode and item.get("name") == "start_allowed_application")]
     conversation=[]
     instructions=""
     for m in messages:
         if m.get("role")=="system": instructions=m.get("content","")
         else: conversation.append({"role":m["role"],"content":m["content"]})
-    instructions += "\n\nFREIGEGEBENE DESKTOP-APPS: " + json.dumps(tools.allowed_applications, ensure_ascii=False) + ". Wenn der Nutzer eine Anwendung starten/öffnen möchte, rufe start_allowed_application mit dem exakten Namen auf. Starte keine nicht freigegebene Anwendung und behaupte keinen Start ohne erfolgreiches Werkzeugergebnis.\n"
+    if tools.allowed_applications and not programming_mode:
+        instructions += "\n\nFREIGEGEBENE DESKTOP-APPS: " + json.dumps(tools.allowed_applications, ensure_ascii=False) + ". Wenn der Nutzer eine installierte Anwendung starten/öffnen möchte, rufe start_allowed_application mit dem exakten Namen auf. Starte keine nicht freigegebene Anwendung und behaupte keinen Start ohne erfolgreiches Werkzeugergebnis.\n"
+    if programming_mode:
+        instructions += "\n\nPROGRAMMIERMODUS: Projekt-Apps ausschließlich über run_project_command bzw. run_workspace_command im aktuellen Projekt/Arbeitsbereich starten. start_allowed_application ist in diesem Modus nicht verfügbar. Verwende keine Desktop-Freigabeliste. Beachte die vorhandene Ausführungsfreigabe.\n"
     instructions += "\n\nLOKALER PROJEKTZUGRIFF: " + ("Der Nutzer hat diesen Projektordner ausdrücklich ausgewählt: " + str(tools.project_root) + ". Wenn der Nutzer ein VÖLLIG NEUES Softwareprojekt in diesem gemeinsamen Hauptordner erstellen lässt, lege zuerst einen eigenen direkten Unterordner mit dem Projektnamen an und erstelle alle Projektdateien darunter. Sobald die eigentlichen Projektdateien (z.B. CMakeLists.txt und main.cpp oder main.py) vorhanden sind, rufe register_new_project_folder mit genau diesem Unterordnernamen auf, BEVOR du Build- oder Startbefehle ausführst. Wenn der Nutzer ausdrücklich verlangt, einen bereits vorhandenen direkten Projekt-Unterordner diesem Chat zuzuordnen, darfst du dasselbe Werkzeug nach Prüfung der Projektdateien verwenden. Danach ist der registrierte Ordner der neue Projektstamm; verwende für CMake z.B. cmake -S . -B build. Registriere niemals src, build, docs, data oder andere gewöhnliche Unterordner und ändere niemals automatisch den Projektstamm bei der Bearbeitung eines bereits bestehenden Projekts. Lesen ist " + ("freigegeben" if tools.project_read_enabled else "NICHT freigegeben") + "; Änderungen sind " + ("freigegeben" if tools.project_write_enabled else "NICHT freigegeben") + "; Build-/Befehlsausführung ist " + ("freigegeben" if tools.project_exec_enabled else "NICHT freigegeben") + ". Führe Projekt-Builds ausschließlich im ausgewählten Projektordner mit run_project_command aus, und nur wenn die aktuelle Nutzernachricht oder der eindeutig fortgesetzte ursprüngliche Auftrag den Build ausdrücklich verlangt. Bei konkreten Projektfragen darfst du bei aktivierter Lesefreigabe list_project_files/read_project_file verwenden. Schreibe oder ändere Projektdateien nur, wenn die aktuelle Nutzernachricht oder die eindeutige Fortsetzung eines noch offenen konkreten Auftrags eine Änderung verlangt UND project_write_enabled aktiv ist. Wenn der Nutzer ausdrücklich das Löschen einer Datei oder eines Ordners im ausgewählten Projektordner verlangt, verwende delete_project_path unmittelbar und ohne zusätzliche Bestätigungsfrage. Prüfe den konkreten Zielpfad und melde das tatsächliche Ergebnis. Der Nutzer hat die Löschung bereits durch seine Anweisung autorisiert; frage nicht erneut nach. Die eingebauten Schutzprüfungen des Werkzeugs dürfen nicht umgangen werden. Vorhandene Dateien werden vor dem Überschreiben gesichert; nenne immer den absoluten Dateipfad und den Sicherungspfad. Für punktuelle Änderungen an vorhandenen Dateien, besonders großen Dateien, nutze bevorzugt patch_project_file statt die komplette Datei mit write_project_file zu ersetzen. Bei deaktivierter Freigabe bitte den Nutzer um Aktivierung, statt Zugriff zu versuchen." if tools.project_root else "Es ist kein lokaler Projektordner ausgewählt. Verwende für eigene Ausgaben ausschließlich den LunaGPT-Arbeitsbereich.") + "\n\nZIP-REGEL: create_zip packt ausschließlich Inhalte des aktuellen Chat-Arbeitsbereichs. Wenn der Nutzer eine ZIP des links ausgewählten Projektordners verlangt, verwende create_project_zip mit relativen Pfaden innerhalb dieses Projektordners (für das ganze Projekt paths=[\".\"]). Dafür müssen Projekt-Lese- und Schreibfreigabe aktiv sein. Behaupte nicht, der ausgewählte Projektordner könne nicht gepackt werden, wenn create_project_zip verfügbar und freigegeben ist.\n\nWICHTIG ZUM SPEICHERORT: Der aktuelle Arbeitsbereich lautet exakt: " + str(tools.root) + ". Nach JEDEM Erstellen, Kopieren, Entpacken oder Erzeugen eines ZIP/DEB musst du dem Nutzer den vollständigen absoluten Dateipfad nennen. Bei mehreren Dateien alle relevanten absoluten Pfade aufführen. Behaupte niemals, eine Datei sei automatisch im Download-Ordner.\n\nDu hast Werkzeuge für echte Dateiarbeit. Entscheide anhand der aktuellen Nutzeranweisung in natürlicher Sprache, ob Dateiarbeit ausdrücklich beauftragt wurde. Eine normale Nachricht, ein bloßer Klick auf Senden, ein Anhang allein oder ein früherer, bereits abgeschlossener Auftrag sind KEINE Erlaubnis. Eine eindeutige Fortsetzung eines noch offenen, ausdrücklich beauftragten Auftrags ist dagegen weiterhin freigegeben. Rufe Dateiwerkzeuge nur auf, wenn die aktuelle Nachricht oder die eindeutige Fortsetzung eines noch offenen ausdrücklich beauftragten Auftrags verlangt, Anhänge zu untersuchen, Dateien/Code zu erstellen oder zu ändern, ein Projekt vorzubereiten oder eine ZIP zu erzeugen. Verwende keine starren Schlüsselwortregeln; verstehe den Sinn des aktuellen Auftrags. Wenn ein neu erstelltes Shell-Skript wie build_deb.sh vor dem Packen ausführbar sein muss, verwende set_workspace_executable auf die konkrete .sh-Datei im Arbeitsbereich, bevor du create_zip oder prepare_github_release ausführst; ändere Rechte nur im Rahmen des ausdrücklich angeforderten Projektauftrags und prüfe danach die ZIP-Metadaten. Wenn kein solcher Auftrag vorliegt, antworte normal im Chat und erstelle nichts. Bei einem konkreten Projekt-/GitHub-Archivauftrag: Rufe zuerst list_attachments auf, extrahiere angehängte Quell-ZIPs mit extract_attachment_to_workspace und kopiere angehängte DEBs mit copy_attachment_to_workspace. Untersuche danach die vollständigen extrahierten Dateien und Paketdateien. Erstelle ein vollständiges Repository mit dem echten Quellcode und allen erforderlichen Dateien; schreibe NICHT nur README/CHANGELOG/Lizenz und behaupte dann, das Projekt sei fertig. Wenn Quellcode im ausgewählten Projektordner geändert wurde und der Nutzer ein lauffähiges Paket verlangt, nutze bei aktivierter separater Build-Freigabe run_project_command für Syntaxprüfungen und zum Ausführen eines freigegebenen Buildskripts direkt im Projektordner; baue DEBs nicht nur durch Kopieren eines alten Pakets. Ein nicht ausführbares Buildskript darfst du nur mit set_project_script_executable ausführbar machen, wenn die Build-Freigabe aktiv ist. Führe Arbeitsbereich-Befehle nur im Arbeitsbereich aus. Für den ausdrücklich ausgewählten lokalen Projektordner verwende run_project_command; dieses Werkzeug benötigt die separate Build-Ausführungsfreigabe. Es kann freigegebene Python-Dateien starten, C++-Dateien mit g++/c++ prüfen und kompilieren, CMake-Projekte konfigurieren und bauen, Programme mit GDB im Batch-Modus ausführen/debuggen sowie ausführbare Dateien aus dem Projekt starten. Verwende relative Projektpfade, starte niemals Dateien außerhalb des ausgewählten Projektordners und erkläre vor dem Programmstart, wenn ein Programm externe oder systemweite Änderungen vornehmen könnte. Melde fehlgeschlagene Tests ehrlich. Für ausdrücklich angeforderte Funktionsprüfungen darfst du `python3 Projekt/main.py` verwenden, sofern die .py-Datei im Arbeitsbereich liegt; `dpkg-deb --build --root-owner-group` ist ebenfalls für Build-Ordner innerhalb des Arbeitsbereichs erlaubt. Packe niemals den gesamten Chat-Arbeitsbereich als äußeres ZIP. Gib ausschließlich die beiden Dateien aus `release/` getrennt aus und nenne ihre exakten Pfade. Bei selbst erzeugten Debian-Buildskripten verwende `dpkg-deb --build --root-owner-group` (sofern vom installierten dpkg-deb unterstützt), damit Eigentümer und Gruppe im Paket reproduzierbar root:root sind; behandle Warnungen nicht als erfolgreich bereinigt, sondern prüfe den Build-Ausgang. Der dedizierte release/-Ordner muss nach erfolgreicher Release-Vorbereitung nur die aktuelle GitHub-ZIP und das frisch aus genau dieser ZIP gebaute DEB enthalten; gib diese zwei Dateien getrennt aus, nicht den kompletten Arbeitsordner. Erstelle eine ZIP mit dem kompletten Repository einschließlich Quellcode und bei explizitem Wunsch auch die originale oder neu gebaute DEB-Datei. Wenn der Nutzer ein GitHub-fertiges Projekt mit sauberer ZIP und neu gebautem DEB verlangt, nutze nach den notwendigen Codeänderungen bevorzugt prepare_github_release; gib niemals alte DEBs als neu gebaut aus und prüfe die zurückgegebenen success-/Versions-/Pfadangaben. Prüfe vor Abschluss mit list_workspace_files, dass Quellcode, README, CHANGELOG und gewünschte Pakete wirklich enthalten sind. Sage niemals, etwas erstellt zu haben, bevor das Werkzeug Erfolg gemeldet hat. Nenne am Ende die vollständigen Ausgabe-Pfade. GitHub-Upload/Push ist nicht verfügbar; erstelle stattdessen ein GitHub-fertiges lokales Projekt/ZIP, wenn das gemeint ist."
     latest_user_text = next((str(m.get("content", "")) for m in reversed(messages or []) if m.get("role") == "user"), "")
     if (
@@ -3194,8 +3200,8 @@ Der Nutzer hat bereits die vollständige Zweisprachigkeit einer bestehenden App 
     build_followthrough_nudges = 0
     for _ in range(80):
         if callable(protocol_callback):
-            protocol_callback({"provider":"GPT","kind":"request","model":str(model),"step":_+1,"available_tools":[item.get("name") for item in AGENT_TOOLS]})
-        data=_response_json(url,token,model,conversation,use_web)
+            protocol_callback({"provider":"GPT","kind":"request","model":str(model),"step":_+1,"available_tools":[item.get("name") for item in available_tools]})
+        data=_response_json(url,token,model,conversation,use_web,available_tools=available_tools)
         output=data.get("output",[])
         if not output:
             return "(Keine Antwort erhalten.)"
@@ -3531,6 +3537,15 @@ def _ollama_needs_memory_write_tools(text):
     return any(re.search(pattern, value) for pattern in durable_patterns)
 
 
+def _messages_use_programming_mode(messages):
+    """Erkennt den UI-Modus anhand des von LunaGPT gesetzten Systemprompts."""
+    for item in messages or []:
+        if isinstance(item, dict) and item.get("role") == "system":
+            content = str(item.get("content", ""))
+            return content.startswith(CODE_PROMPT) or "Du bist LunaGPT im Programmiermodus" in content[:1200]
+    return False
+
+
 def _explicit_existing_program_start(user_text):
     """Erkennt einen ausdrücklichen Startauftrag für ein vorhandenes Programm."""
     text = str(user_text or "").casefold()
@@ -3622,7 +3637,7 @@ def _resolve_allowed_application_from_request(user_text, allowed_applications):
     return next(iter(matches.values())) if len(matches) == 1 else ""
 
 
-def _ollama_select_tools(latest_user_text, tools, has_attachments=False):
+def _ollama_select_tools(latest_user_text, tools, has_attachments=False, programming_mode=False):
     """Stellt nur die Werkzeuge bereit, die zur aktuellen Aufgabe passen."""
     text = str(latest_user_text or "").casefold()
 
@@ -3642,7 +3657,7 @@ def _ollama_select_tools(latest_user_text, tools, has_attachments=False):
     # Das Startwerkzeug wird bei vorhandener App-Freigabeliste immer angeboten.
     # Die KI entscheidet anhand des Gesprächskontexts, ob sie es aufrufen muss;
     # die Auswahl hängt ausdrücklich nicht von deutschen/englischen Stichworten ab.
-    if tools.allowed_applications:
+    if tools.allowed_applications and not programming_mode:
         selected.add("start_allowed_application")
 
     # Basiswerkzeuge für ein neues/zu bearbeitendes Programm im Chat-Arbeitsbereich.
@@ -3805,7 +3820,6 @@ def _ollama_text_tool_calls(content, available_tools):
 
         # Gemma gibt Funktionsaufrufe je nach Modell-Template gelegentlich als
         # Python-ähnlichen Text aus, z. B.:
-        # start_allowed_application(application="Amiberry")
         # Diese Darstellung wird ausschließlich syntaktisch geparst (AST),
         # niemals eval()'d. Erlaubt sind nur direkte Funktionsnamen aus der
         # Werkzeug-Allowlist sowie benannte Argumente mit Literalwerten.
@@ -4187,8 +4201,10 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
     # Desktop-Anwendungsstarts sind eigenständige Aktionen und dürfen nicht
     # vom Programmiermodus abhängen. Im Allgemein-Modus wird dafür später
     # ausschließlich start_allowed_application freigegeben.
+    programming_mode = (ui_mode == "Programmiermodus")
     application_start_requested = bool(
-        tools.allowed_applications
+        not programming_mode
+        and tools.allowed_applications
         and _explicit_application_start_request(latest_user_text)
     )
     memory_auto_save = bool(config.get("_ollama_memory_auto_save", True))
@@ -4527,7 +4543,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
     # Allgemein-Modus werden Speicherwerkzeuge nur bei relevantem Bedarf ergänzt.
     selected_tools = []
     if use_project_tools:
-        selected_tools.extend(_ollama_select_tools(latest_user_text, tools, bool(attachments)))
+        selected_tools.extend(_ollama_select_tools(latest_user_text, tools, bool(attachments), programming_mode=programming_mode))
     elif use_application_tools:
         # Im Allgemein-Modus keine Datei-/Projektwerkzeuge anbieten. Für einen
         # konkreten App-Start erhält Ollama nur die freigegebene Startfunktion.
@@ -5162,6 +5178,7 @@ def _copilot_agent_run(config, model, messages, attachments, chat_id, project_fo
         if isinstance(item, dict) and item.get("role") == "user"
     ), "")
     tools.requested_project_language = _requested_project_language(latest_user_text)
+    programming_mode = _messages_use_programming_mode(messages)
 
     # Dieselbe aufgabenbezogene Werkzeugauswahl wie bei Ollama verwenden.
     # Copilot darf nicht pauschal alle Projektwerkzeuge sehen: Ohne explizit
@@ -5169,10 +5186,12 @@ def _copilot_agent_run(config, model, messages, attachments, chat_id, project_fo
     # schreiben. Projektwerkzeuge erscheinen nur bei aktivem Projektkontext
     # und den dazugehörigen Freigaben.
     selected_tool_definitions = _ollama_select_tools(
-        latest_user_text, tools, bool(attachments)
+        latest_user_text, tools, bool(attachments), programming_mode=programming_mode
     )
-    if tools.allowed_applications:
-        system_prompt += "\n\nFREIGEGEBENE DESKTOP-ANWENDUNGEN: " + json.dumps(tools.allowed_applications, ensure_ascii=False) + ". Wenn der Nutzer eine Anwendung starten oder öffnen möchte, rufe start_allowed_application mit dem exakten Anwendungsnamen auf.\n"
+    if tools.allowed_applications and not programming_mode:
+        system_prompt += "\n\nFREIGEGEBENE DESKTOP-ANWENDUNGEN: " + json.dumps(tools.allowed_applications, ensure_ascii=False) + ". Wenn der Nutzer eine installierte Anwendung starten oder öffnen möchte, rufe start_allowed_application mit dem exakten Anwendungsnamen auf.\n"
+    if programming_mode:
+        system_prompt += "\n\nPROGRAMMIERMODUS: Projekt-Apps ausschließlich über run_project_command bzw. run_workspace_command starten. start_allowed_application ist in diesem Modus nicht verfügbar. Verwende keine Desktop-Freigabeliste.\n"
     if tools.project_root is None:
         system_prompt += (
             "\\n\\nDATEIZUGRIFF FÜR DIESEN CHAT: Es ist kein lokaler Projektordner "
@@ -5520,9 +5539,13 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
     system = "\n\n".join(str(m.get("content", "")) for m in messages if m.get("role") == "system")
     latest_user_text = next((_message_plain_text(item) for item in reversed(messages)
                              if isinstance(item, dict) and item.get("role") == "user"), "")
-    system += "\n\nFreigegebene Desktop-Anwendungen: " + json.dumps(agent.allowed_applications, ensure_ascii=False) + ". Bei einem Startwunsch rufe start_allowed_application mit dem exakten Anwendungsnamen auf.\n"
-    application_start_requested = bool(agent.allowed_applications) and _explicit_application_start_request(latest_user_text)
-    selected_tool_definitions = _ollama_select_tools(latest_user_text, agent, bool(attachments))
+    programming_mode = _messages_use_programming_mode(messages)
+    if agent.allowed_applications and not programming_mode:
+        system += "\n\nFreigegebene Desktop-Anwendungen: " + json.dumps(agent.allowed_applications, ensure_ascii=False) + ". Bei einem Startwunsch einer installierten Anwendung rufe start_allowed_application mit dem exakten Anwendungsnamen auf.\n"
+    if programming_mode:
+        system += "\n\nPROGRAMMIERMODUS: Projekt-Apps ausschließlich mit run_project_command bzw. run_workspace_command starten. start_allowed_application ist in diesem Modus nicht verfügbar; verwende keine Desktop-Freigabeliste.\n"
+    application_start_requested = bool(not programming_mode and agent.allowed_applications) and _explicit_application_start_request(latest_user_text)
+    selected_tool_definitions = _ollama_select_tools(latest_user_text, agent, bool(attachments), programming_mode=programming_mode)
     if application_start_requested:
         # Bei einem App-Startauftrag nur das passende Werkzeug anbieten.
         # Der Modellaufruf bleibt für normale Chatnachrichten im AUTO-Modus.
@@ -5530,7 +5553,8 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
                                      if item.get("name") == "start_allowed_application"]
     if not selected_tool_definitions:
         selected_tool_definitions = []
-    system += "\n\nFreigegebene Desktop-Anwendungen: " + json.dumps(agent.allowed_applications, ensure_ascii=False) + ". Bei einem Startwunsch MUSST du start_allowed_application mit dem passenden Anwendungsnamen aufrufen.\n"
+    if agent.allowed_applications and not programming_mode:
+        system += "\n\nFreigegebene Desktop-Anwendungen: " + json.dumps(agent.allowed_applications, ensure_ascii=False) + ". Bei einem Startwunsch MUSST du start_allowed_application mit dem passenden Anwendungsnamen aufrufen.\n"
     system += "\n\nDu bist LunaGPT mit Zugriff auf die geprüften LunaGPT-Werkzeuge. Nutze ausschließlich die für diesen Auftrag bereitgestellten Werkzeuge. Arbeite bei ausdrücklich beauftragter Programmierarbeit praktisch: untersuche zuerst Projektstruktur und vorhandene Dateien, ändere gezielt den Quellcode, führe angeforderte Syntaxprüfungen, Tests und Builds aus, werte deren echte Ausgaben aus und korrigiere Fehler. Bei punktuellen Änderungen an großen Dateien bevorzuge patch_project_file statt die ganze Datei neu zu schreiben. Erstelle vor dem Überschreiben vorhandener Dateien die vorgesehenen Sicherungen über die Werkzeugfunktionen. Wenn ein neues Projekt in einem ausgewählten Projekt-Hauptordner angelegt werden soll, erstelle dafür zuerst einen eigenen direkten Unterordner und registriere genau diesen Projektordner mit register_new_project_folder, bevor du darin baust oder startest. Für Python-Projekte verwende Python-Dateien und erzeuge keine CMakeLists.txt oder C++-Dateien, sofern der Nutzer das nicht verlangt. Führe Programme und Builds nur aus, wenn die Ausführungsfreigabe aktiv ist und der Auftrag dies verlangt. Behaupte niemals, Dateien erstellt, Programme gestartet oder Pakete gebaut zu haben, wenn ein Werkzeug dies nicht bestätigt hat. Verwende keine nicht bereitgestellten Werkzeugnamen und umgehe niemals Freigaben oder Pfadprüfungen.\n"
     if agent.project_root:
         system += "\nAUSGEWÄHLTER PROJEKTORDNER: " + str(agent.project_root) + ". Lesezugriff=" + ("freigegeben" if agent.project_read_enabled else "NICHT freigegeben") + "; Schreibzugriff=" + ("freigegeben" if agent.project_write_enabled else "NICHT freigegeben") + "; Build-/Befehlsausführung=" + ("freigegeben" if agent.project_exec_enabled else "NICHT freigegeben") + ". Arbeite ausschließlich innerhalb dieses Projektordners und verwende nur die entsprechend freigegebenen Projektwerkzeuge. Lege bei fehlender Freigabe keine Ausweichdateien im Chat-Arbeitsbereich an.\n"

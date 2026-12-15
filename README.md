@@ -1,10 +1,71 @@
-# LunaGPT 1.15.5
+# LunaGPT 1.15.6
+
+
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
 LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
 ![LunaGPT](lunagpt1.png)
 
 [Github Seite](https://github.com/Angonikro/LunaGPT/)
+
+## Inhaltsverzeichnis
+
+- [Funktionen](#funktionen)
+- [Menüleiste](#menüleiste)
+- [Globales Gedächtnis und Gesprächsgedächtnis](#globales-gedächtnis-und-gesprächsgedächtnis)
+  - [Vorrang gespeicherter Erinnerungen bei Ollama](#vorrang-gespeicherter-erinnerungen-bei-ollama)
+- [KI-Anbieter](#ki-anbieter)
+  - [Bildanalyse mit GitHub Copilot](#bildanalyse-mit-github-copilot)
+  - [GitHub Copilot](#github-copilot)
+  - [1. GitHub Copilot CLI installieren (Raspberry Pi / Debian ARM64)](#1-github-copilot-cli-installieren-raspberry-pi--debian-arm64)
+  - [2. Mit GitHub anmelden](#2-mit-github-anmelden)
+  - [3. Python-SDK und Laufzeit installieren](#3-python-sdk-und-laufzeit-installieren)
+  - [3a. SDK-Verbindung testen](#3a-sdk-verbindung-testen)
+  - [4. In LunaGPT verwenden](#4-in-lunagpt-verwenden)
+  - [Google Gemini](#google-gemini)
+  - [Ollama (lokaler KI-Anbieter)](#ollama-lokaler-ki-anbieter)
+  - [Optionale Internetsuche mit Ollama (SearXNG)](#optionale-internetsuche-mit-ollama-searxng)
+  - [Festgelegte Adresse und wichtige Hinweise](#festgelegte-adresse-und-wichtige-hinweise)
+  - [1. Systempakete installieren](#1-systempakete-installieren)
+  - [2. Systembenutzer und Installationsverzeichnis anlegen](#2-systembenutzer-und-installationsverzeichnis-anlegen)
+  - [3. SearXNG herunterladen und virtuelle Python-Umgebung erstellen](#3-searxng-herunterladen-und-virtuelle-python-umgebung-erstellen)
+  - [4. Python-Abhängigkeiten installieren](#4-python-abhängigkeiten-installieren)
+  - [5. SearXNG-Konfiguration anlegen](#5-searxng-konfiguration-anlegen)
+  - [6. SearXNG zunächst manuell testen](#6-searxng-zunächst-manuell-testen)
+  - [7. Systemdienst für den automatischen Start einrichten](#7-systemdienst-für-den-automatischen-start-einrichten)
+  - [8. LunaGPT verwenden](#8-lunagpt-verwenden)
+  - [Fehlerdiagnose und Verwaltung](#fehlerdiagnose-und-verwaltung)
+- [Programmieren und Projektmanager](#programmieren-und-projektmanager)
+  - [Timeout im Programmiermodus](#timeout-im-programmiermodus)
+- [Ollama-Programmiermodus: C++-/GUI-Builds](#ollama-programmiermodus-c-gui-builds)
+  - [CMake-Builds](#cmake-builds)
+  - [Ausdrückliche Merk-Aufträge](#ausdrückliche-merk-aufträge)
+- [Integrierte Entwicklungssteuerung im Projektmanager](#integrierte-entwicklungssteuerung-im-projektmanager)
+- [Dateien und Ordner auf ausdrückliche Anweisung löschen](#dateien-und-ordner-auf-ausdrückliche-anweisung-löschen)
+- [C++-Werkzeuge](#c-werkzeuge)
+- [Integrierte Hilfe in der Anwendung](#integrierte-hilfe-in-der-anwendung)
+- [Projektmanager-Editor](#projektmanager-editor)
+- [Sprache der Benutzeroberfläche](#sprache-der-benutzeroberfläche)
+- [Punktuelle Dateiänderungen](#punktuelle-dateiänderungen)
+- [Datenschutz und Dateiarbeit](#datenschutz-und-dateiarbeit)
+- [Build-Befehle im ausgewählten Projektordner](#build-befehle-im-ausgewählten-projektordner)
+  - [Buildskripte in Projekt-Unterordnern](#buildskripte-in-projekt-unterordnern)
+- [Vollständige natürliche Sprachaufträge und Werkzeugfunktionen](#vollständige-natürliche-sprachaufträge-und-werkzeugfunktionen)
+  - [Anhänge und Chat-Arbeitsbereich](#anhänge-und-chat-arbeitsbereich)
+  - [Ausgewählte lokale Projekte](#ausgewählte-lokale-projekte)
+  - [Sicherungen und Vergleiche](#sicherungen-und-vergleiche)
+  - [Programmierung, Build und Release](#programmierung-build-und-release)
+  - [Chat- und Gedächtnissuche](#chat--und-gedächtnissuche)
+- [Installation und Betrieb](#installation-und-betrieb)
+  - [Installation mit Debian-Paket (empfohlen)](#installation-mit-debian-paket-empfohlen)
+  - [Benötigte MBROLA-Sprachausgabe:](#benötigte-mbrola-sprachausgabe)
+- [Start aus dem ZIP-Archiv](#start-aus-dem-zip-archiv)
+- [MBROLA-Sprachausgabe (Standard)](#mbrola-sprachausgabe-standard)
+- [Spracheingabe (optional)](#spracheingabe-optional)
+- [Abhängigkeiten](#abhängigkeiten)
+- [Debian-Paket selbst bauen](#debian-paket-selbst-bauen)
+- [Prüfen](#prüfen)
+- [Projektstruktur](#projektstruktur)
 
 ## Funktionen
 - Ollama-Internetsuche: Originalfrage und SearXNG-Recherche werden getrennt übergeben; Suchtreffer bleiben Quellenmaterial im Systemkontext und verändern nicht die Nutzernachricht.
@@ -91,7 +152,7 @@ Tastenkürzel: `Strg+N` neuer Chat, `Strg+F` globale Suche, `Strg+T` Design wech
 - Die Ergebnisse werden erst nach Abschluss über Qt-Signale an die Oberfläche übergeben; Widgets werden ausschließlich im GUI-Thread verändert.
 - **Projektänderungen vergleichen:** Der Projektmanager kann den aktuellen Editorinhalt mit der gespeicherten Datei vergleichen und zeigt einen Unified-Diff, bevor Änderungen gespeichert werden.
 
-### Vorrang gespeicherter Erinnerungen bei Ollama / Saved-memory priority in Ollama
+### Vorrang gespeicherter Erinnerungen bei Ollama
 
 **Deutsch**
 
@@ -103,22 +164,14 @@ Ollama prüft vor jeder Antwort die bereitgestellten Einträge aus dem globalen 
 - Allgemeines Modellwissen darf gespeicherte Nutzerfakten und bestätigte Projektentscheidungen nicht stillschweigend ersetzen.
 - System- und Sicherheitsregeln bleiben vorrangig; gespeicherte Inhalte umgehen keine Sicherheitsgrenzen oder erforderlichen Nutzerfreigaben.
 
-**English**
 
-Before answering, Ollama checks the supplied entries from Global Memory and the current chat's Chat Memory. Relevant saved user facts, confirmed project decisions, working technical solutions and lasting preferences take precedence over general model knowledge, guesses and default assumptions.
+## KI-Anbieter
 
-- **Global Memory:** applies across chats to confirmed lasting information and decisions.
-- **Chat Memory:** adds the current conversation context and ongoing tasks.
-- A clear, explicitly newer user correction updates older memories. If a conflict cannot be resolved reliably, Ollama should ask instead of guessing.
-- General model knowledge must not silently replace saved user facts or confirmed project decisions.
-- System and safety rules remain higher priority; saved content does not bypass safety boundaries or required user approval.
-
-
-## Bildanalyse mit GitHub Copilot
+### Bildanalyse mit GitHub Copilot
 
 Im Copilot-Programmiermodus können Bildanhänge (PNG, JPG/JPEG, WebP und GIF) mit einer Nachricht übertragen werden. LunaGPT verwendet dafür die nativen Datei- bzw. Blob-Anhänge des Copilot-SDK. Das ausgewählte Copilot-Modell muss Vision unterstützen; die verfügbaren Fähigkeiten und Bildgrenzen hängen vom Modell ab. Für Screenshots von Fehlermeldungen oder gewünschten Benutzeroberflächen kann der Bildinhalt direkt in den Programmierauftrag einbezogen werden.
 
-## GitHub Copilot (dritter KI-Anbieter)
+### GitHub Copilot
 
 **Kommunikationsprotokoll:** Im Programmiermodus zeigt LunaGPT für GitHub Copilot – wie bei Ollama – die ausgehenden Aufträge, verfügbaren Werkzeuge, SDK-Ereignisse, Werkzeugaufrufe mit Argumenten und Ergebnissen sowie Antworten und Fehler direkt im Chat an. Die Einträge bleiben im Chatverlauf gespeichert.
 
@@ -227,7 +280,7 @@ Offizielle Dokumentation:
 
 
 
-## Google Gemini (vierter KI-Anbieter)
+### Google Gemini
 
 LunaGPT kann zusätzlich zu GPT/OpenAI, Ollama und GitHub Copilot die Google-Gemini-API verwenden. Die Anbindung nutzt die Gemini `generateContent`-API mit Function Calling und stellt die vorhandenen LunaGPT-AgentTools bereit. Damit kann Gemini im Programmiermodus dieselben freigegebenen Projektwerkzeuge aufrufen; die bestehenden Lese-, Schreib- und Build-Freigaben bleiben maßgeblich.
 
@@ -240,21 +293,13 @@ Der Schlüssel wird wie die übrigen LunaGPT-Einstellungen lokal in der Konfigur
 
 **Fehlerbehebung:** Bei einer Meldung wie `parameters.required[0]: property is not defined` war das an Gemini übergebene Funktionsschema ungültig. LunaGPT normalisiert die Parametertypen jetzt auf das Gemini-Schemaformat und prüft Pflichtfelder vor dem API-Aufruf.
 
-## Optionale Internetsuche für Ollama
-- Im Chat kann die **Internetsuche** für eine einzelne Nachricht über das Kontrollkästchen neben „Senden“ eingeschaltet werden. Standardmäßig ist sie ausgeschaltet und wird nach dem Senden wieder deaktiviert.
-- Die Suche verwendet eine selbst gehostete **SearXNG-Instanz**. Die Adresse wird unter **Einstellungen → SearXNG-Serveradresse** konfiguriert (Standard: `http://127.0.0.1:8888`).
-- LunaGPT ruft Suchergebnisse im JSON-Format ab, lädt bis zu fünf passende Webseiten begrenzt nach und übergibt die extrahierten Textauszüge an Ollama. Die Antwort soll die vollständigen Quellen-URLs aufführen.
-- Der lokale Ollama-Betrieb bleibt unverändert. Ohne aktiviertes Kontrollkästchen findet keine SearXNG-Suche statt. Die Funktion ist für den Ollama-Anbieter vorgesehen.
-- **Keine neuen Python-Pakete und keine zusätzlichen zwingenden Debian-Abhängigkeiten.** HTTP, JSON und HTML-Textauswertung verwenden die Python-Standardbibliothek. SearXNG muss separat erreichbar sein; es ist kein Bestandteil des LunaGPT-DEB-Pakets.
-- Externe Webseiteninhalte werden ausdrücklich als nicht vertrauenswürdiges Quellenmaterial markiert.
-
-## Ollama (lokaler KI-Anbieter)
+### Ollama (lokaler KI-Anbieter)
 
 Ab Version 1.13.4 kann in **Einstellungen → KI-Anbieter** zwischen **GPT / OpenAI** und **Ollama (lokal)** gewählt werden. Beide Anbieter verwenden getrennte Verarbeitungspfade und getrennte Modell-/Verbindungswerte.
 
 Für Ollama muss der lokale Dienst laufen (Standardadresse `http://127.0.0.1:11434`). Die installierten Modelle lassen sich in den Einstellungen über **Installierte Ollama-Modelle laden** abrufen. Alternativ kann ein Modellname direkt eingetragen werden. Die Kontextgröße wird unabhängig von OpenAI eingestellt; Standardwert sind 8.192 Tokens. Der Thinking-Schalter betrifft ausschließlich Ollama.
 
-## Optionale Internetsuche mit Ollama (SearXNG)
+### Optionale Internetsuche mit Ollama (SearXNG)
 
 LunaGPT kann bei Ollama-Nachrichten optional eine selbst gehostete SearXNG-Suche verwenden. Die Suche ist im Chat standardmäßig ausgeschaltet und wird nur für eine Nachricht ausgeführt, wenn **Internetsuche** aktiviert wird. LunaGPT benötigt dafür keine zusätzlichen Python-Pakete. SearXNG ist ein separater Systemdienst und muss einmalig auf dem Rechner installiert und gestartet werden.
 
@@ -466,7 +511,9 @@ LunaGPT ruft die Suchergebnisse im JSON-Format ab und kann passende Webseiteninh
 SearXNG ist eine lokale Suchschnittstelle. Die Suche selbst greift auf externe Suchmaschinen zu und benötigt daher eine Internetverbindung. Ohne erreichbares SearXNG bleibt der normale lokale Ollama-Chat weiterhin nutzbar; lediglich die optionale Internetsuche steht dann nicht zur Verfügung.
 
 
-## Timeout im Programmiermodus
+## Programmieren und Projektmanager
+
+### Timeout im Programmiermodus
 
 Das Zeitlimit kann unter **Einstellungen → Timeout im Programmiermodus** angepasst werden. Verfügbar sind 5, 10, 15, 20, 25 und 30 Minuten. Die Auswahl wird dauerhaft gespeichert; standardmäßig sind 15 Minuten eingestellt. Das Limit gilt für Ollama-Antworten im Programmiermodus und die dazugehörigen ausgeführten Projekt- und Build-Befehle.
 
@@ -478,10 +525,10 @@ Das Zeitlimit kann unter **Einstellungen → Timeout im Programmiermodus** angep
 - Wenn ein neues Projekt eindeutig in genau einem direkten Unterordner mit `CMakeLists.txt` liegt und die KI beim ersten CMake-Aufruf die Registrierung vergessen hat, erkennt die Build-Ausführung diesen Unterordner als Projektstamm und speichert die Zuordnung für den Chat.
 - Ob das Programmieren funktioniert hängt vom Ollama Modell ab, leider kann ich auf meinen Raspberry PI500 das Programmieren begrenzt testen, aber die gemma Modelle waren am besten.
 
-### Ollama-CMake-Builds
+### CMake-Builds
 Bei ausdrücklich angeforderten CMake-Builds verfolgt LunaGPT die tatsächlichen Schritte Analyse, Konfiguration, Kompilierung und Programmstart. Eine reine Textantwort des Modells beendet den Auftrag nicht vorzeitig. Fehlerausgaben werden zur gezielten Korrektur an das Modell zurückgegeben.
 
-## Ollama: ausdrückliche Merk-Aufträge
+### Ausdrückliche Merk-Aufträge
 
 Wenn du Ollama verwendest, speichert LunaGPT ausdrückliche Anweisungen wie „Merk dir das“ selbstständig im Gesprächsgedächtnis des aktuell geöffneten Chats. Das funktioniert unabhängig davon, ob das ausgewählte lokale Modell native Werkzeugaufrufe unterstützt oder korrekt ausgibt. Nur wenn du ausdrücklich das globale bzw. chatübergreifende Gedächtnis nennst, wird global gespeichert. LunaGPT prüft den Datenbankeintrag nach dem Schreibvorgang und bestätigt die Speicherung nur dann, wenn der Eintrag tatsächlich vorhanden ist. Bei einem Fehler wird keine Erfolgsmeldung ausgegeben.
 
@@ -615,14 +662,16 @@ sollte nur aus vertrauenswürdigen Projekten gestartet werden. Befehle laufen
 ohne `sudo`, ohne Shell-Verkettung und mit Zeitlimit; dies ist keine vollständige
 Betriebssystem-Sandbox.
 
-## Installation mit Debian-Paket (empfohlen)
+## Installation und Betrieb
+
+### Installation mit Debian-Paket (empfohlen)
 
 Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian-Umgebung.
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.5_all.deb
-# Benötigte MBROLA-Sprachausgabe:
+sudo apt install ./lunagpt_1.15.6_all.deb
+### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
 
@@ -706,14 +755,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.14.9_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.15.6_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.5_all.deb
-dpkg-deb -c dist/lunagpt_1.15.5_all.deb
+dpkg-deb -I dist/lunagpt_1.15.6_all.deb
+dpkg-deb -c dist/lunagpt_1.15.6_all.deb
 ```
 
 ## Projektstruktur
