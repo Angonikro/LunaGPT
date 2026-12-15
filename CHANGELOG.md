@@ -1,4 +1,49 @@
-# Änderungsprotokoll
+# Changelog
+
+## 1.15.5 - Hinzugefügt Anzahl des Chatverlaufs mit senden
+- Separate Einstellung für die Anzahl vorheriger Chatnachrichten für GPT / OpenAI, Ollama, GitHub Copilot und Google Gemini.
+- Auswahl von 5 bis 50 Nachrichten in 5er-Schritten; Standardwert 20.
+- Ergänzung der integrierten deutschen und englischen Hilfe um die neue Einstellung.
+- Der Worker begrenzt den Gesprächsverlauf vor der Anbieterübergabe anhand des jeweils gespeicherten Anbieterwerts.
+- Die aktuelle Nutzernachricht wird zusätzlich genau einmal übertragen; Systemkontext und Gedächtniseinträge bleiben separat erhalten.
+# Ergänzung App-Steuerung
+- Einstellungsdialog zur Verwaltung freigegebener Desktop-Anwendungen ergänzt.
+- Installierte Desktop-Einträge werden angezeigt und sind standardmäßig nicht freigegeben.
+- Gemeinsames KI-Werkzeug `start_allowed_application` für freigegebene Anwendungen ergänzt.
+- App-Freigaben werden an die Agenten für GPT, Ollama, GitHub Copilot und Gemini übergeben.
+# Gemini-App-Steuerung
+- Fehlerhafte Referenz auf eine nicht vorhandene Variable im Gemini-Agenten behoben; die freigegebenen Anwendungen werden aus `agent.allowed_applications` gelesen.
+- Bei konkreten App-Startaufträgen wird Gemini mit `functionCallingConfig.mode = ANY` auf ausschließlich `start_allowed_application` festgelegt.
+- Die Startabsicht wird unabhängig vom konkreten App-Namen erkannt; die Auswahl der Anwendung erfolgt anhand der Freigabeliste durch Gemini.
+- Nach erfolgreicher Ausführung des App-Startwerkzeugs endet der Gemini-Agentenlauf sofort, statt weitere Denk- oder Werkzeugschritte anzufordern.
+- Normale Chatnachrichten bleiben im automatischen Function-Calling-Modus.
+# Gemini-Startargument absichern
+- Fehlende oder leere `application`-Argumente beim Gemini-Werkzeugaufruf werden anhand der letzten Startnachricht und ausschließlich der freigegebenen Anwendungsnamen, Desktop-IDs und Startbefehle aufgelöst.
+- Eine Ergänzung erfolgt nur bei genau einem eindeutigen Treffer; bei keinem oder mehreren Treffern wird keine Anwendung gestartet.
+- Alternative Argumentübertragung über `arguments` wird berücksichtigt, wenn `args` leer ist.
+- Die bestehende Gemini-ANY-Konfiguration und das sofortige Beenden nach dem App-Start bleiben erhalten.
+# Ollama-App-Start im Allgemein-Modus
+- Die Freigabe des Desktop-Startwerkzeugs ist nicht mehr an den Programmiermodus gekoppelt.
+- Bei einem konkreten App-Startauftrag im Allgemein-Modus erhält Ollama ausschließlich `start_allowed_application`; Projekt- und Dateiwerkzeuge bleiben gesperrt.
+- Der Systemauftrag enthält die aktuelle Freigabeliste und fordert einen tatsächlichen Werkzeugaufruf statt einer bloßen Textantwort.
+- Nach erfolgreicher Ausführung des App-Startwerkzeugs wird der Ollama-Agentenlauf sofort beendet.
+- Gemini, GPT und GitHub Copilot wurden nicht geändert.
+# Gemma-Textwerkzeugaufrufe in Ollama
+- Der Ollama-Textparser erkennt zusätzlich Python-ähnliche Funktionsaufrufe wie `start_allowed_application(application="Amiberry")`, die Gemma statt nativer `tool_calls` ausgeben kann.
+- Funktionsaufrufe werden ausschließlich mit dem Python-AST syntaktisch gelesen; es wird kein `eval()` verwendet.
+- Akzeptiert werden nur exakt freigegebene Werkzeugnamen, benannte Literalargumente und Argumente, die dem vorhandenen Werkzeugschema entsprechen.
+- Bestehende JSON-Textaufrufe und native Ollama-`tool_calls` bleiben erhalten.
+- Nicht freigegebene Funktionen, fehlende Pflichtargumente, Positionsargumente und ausführbare Ausdrücke werden verworfen.
+- Gemini, GPT, GitHub Copilot, Ollamas Chatverlauf und die Versionsnummer bleiben unverändert.
+# Anzeige von Ollama-App-Starts 
+- Technische `start_allowed_application(...)`-Ausgaben werden bei expliziten Startaufträgen nicht mehr live als Chattext angezeigt.
+- Nach erfolgreichem Start erscheint eine verständliche Bestätigung, z. B. „Amiberry wurde gestartet.“
+# Verwaltung freigegebener Anwendungen
+- Manuelles Hinzufügen verwendet jetzt einen eigenen Eingabedialog mit getrennten Feldern für Anwendungsname und Desktop-ID bzw. Startbefehl.
+- Manuell hinzugefügte Einträge werden validiert, standardmäßig freigegeben und alphabetisch einsortiert.
+- Entfernen arbeitet mit eindeutiger Zeilenauswahl; ohne Auswahl erscheint ein verständlicher Hinweis.
+- Die gesamte Anwendungsliste wird unabhängig von Groß-/Kleinschreibung alphabetisch sortiert und in dieser Reihenfolge gespeichert.
+- Die Schaltflächen „Speichern“, „Abbrechen“ und „Hinzufügen“ sind eigene übersetzbare Schaltflächen statt systemabhängiger englischer Standardtexte.
 
 ## 1.15.4 – Einheitliche KI-Diagnose und gezieltere Gemini-Werkzeuge
 - Einstellungen: Diagnoseausgaben für Ollama, GitHub Copilot, Gemini und GPT sind jetzt jeweils separat zuschaltbar und standardmäßig ausgeschaltet.
@@ -8,13 +53,15 @@
 - Gemini erhält präzisere Arbeitsanweisungen für Dateiänderungen, Tests, Builds und den Umgang mit ausgewähltem Projektordner sowie dessen Freigaben.
 - Bestehende OpenAI-, GitHub-Copilot- und Ollama-Ausführung sowie deren vorhandene Diagnoseeinstellungen bleiben erhalten.
 
-
 ## 1.15.3 – Wiederholter MBROLA-Soundtest
 - Fehlerbehebung: Nach einem abgeschlossenen Soundtest wird die QThread-Referenz erst beim tatsächlichen Thread-Ende freigegeben. Dadurch kann der Test nach erneutem Stimmenwechsel zuverlässig wieder gestartet werden.
 - Ein veraltetes Qt-Thread-Objekt wird beim nächsten Teststart sicher bereinigt.
-# Bildmodus-Anzeige
-- Hinzugefügt Bildmodus-Anzeige und die Schaltfläche „Bildmodus beenden“ .
-- Vorhandene Sprachbefehle zum Beenden des Bildmodus bleiben erhalten.
+# Ergänzung Bildmodus-Anzeige
+- Der aktive Bildmodus wird jetzt direkt oberhalb des Eingabefeldes sichtbar mit „Bildmodus aktiv“ angezeigt.
+- Über die Schaltfläche „Bildmodus beenden“ lässt sich der Bildmodus sofort beenden, ohne dafür eine Chatnachricht senden zu müssen.
+- Beim Beenden werden der gespeicherte Bildkontext und noch nicht gesendete Anhänge verworfen; bei Ollama wird für den aktuellen Chat in den Textmodus gewechselt.
+- Die Anzeige aktualisiert sich beim Anhängen eines Bildes, beim Wechsel zwischen Chats sowie beim Beenden per Schaltfläche oder bisherigem Sprachbefehl.
+- Die vorhandenen Sprachbefehle bleiben erhalten.
 
 ## 1.15.2 – Gemini-Bildanhänge
 - Bildanhänge aus der aktuellen Chatnachricht werden an Gemini als native `inlineData`-Bildteile mit MIME-Typ und Base64-Bilddaten übertragen.
@@ -65,7 +112,6 @@
 - Der Parser unterstützt jetzt sowohl dieses Funktionsformat als auch die bisherigen nativen Ollama-/OpenAI-Formate.
 - Werkzeugname und Argumente werden weiterhin gegen die tatsächlich freigegebenen Werkzeuge und deren JSON-Schema geprüft; ungültige oder unbekannte Aufrufe werden nicht ausgeführt.
 - Der erkannte JSON-Aufruf wird nicht mehr als normale Assistentenantwort im Chat stehen gelassen; LunaGPT verarbeitet das Werkzeugergebnis im Agentenablauf weiter.
-
 
 ## [1.15.0] - Hinzugefügt Anhänge in den Projektordner kopieren und bearbeiten (zip entpacken)
 - Neue Werkzeugfunktionen `copy_attachment_to_project` und `extract_attachment_to_project` für die direkte Übernahme von Anhängen in den ausgewählten Projektordner.
@@ -508,8 +554,6 @@
 - Direkte C++-Builds können den ausgewählten C++-Compiler verwenden; Programme mit mehreren ausführbaren Targets werden für CMake empfohlen.
 - IDE-Einstellungen einschließlich Generator, Compiler, Toolchain, Build-Verzeichnis und Programmeinstieg werden je Projekt gespeichert.
 
-
-
 ## 1.13.1
 - Gesprächsgedächtnis: wichtige Projektanforderungen und Projektstände werden bereits während der laufenden Unterhaltung chatlokal festgehalten.
 - Globaler Transfer: passende ältere Chat-Erinnerungen werden nach erfolgreicher globaler Speicherung auch ohne VORLÄUFIG/OFFEN-Kennzeichnung bereinigt.
@@ -738,8 +782,6 @@
 - Chat-Antworten werden stets dem ursprünglichen Chat zugeordnet, auch nach einem Chatwechsel.
 - SQLite-Verbindungen werden auch bei Fehlern zuverlässig geschlossen und Transaktionen zurückgerollt.
 
-# Changelog
-
 ## 1.10.3
 - Startfehler behoben: `QDir` wird korrekt aus `PySide6.QtCore` statt `PySide6.QtWidgets` importiert.
 - Lokaler Projektmanager mit Dateibaum und Texteditor für einen ausdrücklich ausgewählten Projektordner.
@@ -748,7 +790,6 @@
 - Projektdateien können im integrierten Editor bearbeitet und mit vorheriger Bestätigung gespeichert werden.
 - Pfadprüfung verhindert Zugriffe über absolute Pfade, `..` und Symlinks außerhalb des ausgewählten Projektordners.
 - Interne Sicherungen liegen im Projektordner unter `.lunagpt-backups/`.
-
 
 ## 1.10.2
 - Speicherort für KI-erstellte Dateien in der Seitenleiste sichtbar gemacht.
@@ -836,11 +877,3 @@
 - Dateiwerkzeuge können angehängte Originaldateien unverändert in den Arbeitsbereich kopieren.
 - ZIP- und DEB-Archive werden mit Pfad-, Mengen- und Größenprüfungen extrahiert.
 - Datenbank-Fix und Streaming-Responses-API bleiben erhalten.
-
-## Version 1.15.2 – Ergänzung Bildmodus-Anzeige
-
-- Der aktive Bildmodus wird jetzt direkt oberhalb des Eingabefeldes sichtbar mit „Bildmodus aktiv“ angezeigt.
-- Über die Schaltfläche „Bildmodus beenden“ lässt sich der Bildmodus sofort beenden, ohne dafür eine Chatnachricht senden zu müssen.
-- Beim Beenden werden der gespeicherte Bildkontext und noch nicht gesendete Anhänge verworfen; bei Ollama wird für den aktuellen Chat in den Textmodus gewechselt.
-- Die Anzeige aktualisiert sich beim Anhängen eines Bildes, beim Wechsel zwischen Chats sowie beim Beenden per Schaltfläche oder bisherigem Sprachbefehl.
-- Die vorhandenen Sprachbefehle und die Versionsnummer 1.15.2 bleiben erhalten.
