@@ -3719,6 +3719,13 @@ def _ollama_text_tool_calls(content, available_tools):
     if not text:
         return []
 
+    # Qwen2.5-Coder maskiert Markdown-Codefences gelegentlich als \`\`\`
+    # (Backslash vor jedem Backtick). Dadurch erkennt der bisherige Fence-
+    # Parser den JSON-Block nicht und verwirft den ansonsten gültigen Aufruf.
+    # Die Maskierung wird nur im Antworttext entfernt; der Dateiinhalt wird
+    # anschließend weiterhin separat und schema-geprüft verarbeitet.
+    text = re.sub(r"\\(?=`)", "", text)
+
     # Einige Modelle geben einen Werkzeugaufruf fälschlich als normalen
     # Antworttext in einer <tool_response>...</tool_response>-Huelle aus.
     # Den Inhalt dieser eindeutigen Huelle wie einen normalen Tool-JSON-Aufruf
@@ -3831,11 +3838,16 @@ def _ollama_text_tool_calls(content, available_tools):
             # String-Hülle vor der normalen Schema-Prüfung entpackt.
             if name == "write_project_file":
                 file_content = args.get("content")
-                if (isinstance(file_content, dict)
-                        and file_content.get("type") == "string"
-                        and isinstance(file_content.get("content"), str)):
-                    args = dict(args)
-                    args["content"] = file_content["content"]
+                if isinstance(file_content, dict) and file_content.get("type") == "string":
+                    # Qwen kann den Stringparameter sowohl unter "content" als
+                    # auch unter "value" ablegen. Beide Formen werden nur dann
+                    # entpackt, wenn der enthaltene Wert tatsächlich Text ist.
+                    typed_value = file_content.get("content")
+                    if not isinstance(typed_value, str):
+                        typed_value = file_content.get("value")
+                    if isinstance(typed_value, str):
+                        args = dict(args)
+                        args["content"] = typed_value
             schema = allowed[name].get('parameters') or {}
             properties = schema.get('properties') or {}
             required = schema.get('required') or []
@@ -3880,6 +3892,16 @@ def _ollama_text_tool_calls(content, available_tools):
             payload = json.loads(json_source)
         except (TypeError, ValueError):
             payload = None
+        if payload is None:
+            # Qwen gibt umfangreiche Dateiwerkzeugaufrufe gelegentlich als
+            # JSON-aehnlichen Codeblock aus, dessen content-Wert mit Python-
+            # Triple-Anfuehrungszeichen dargestellt wird. Das ist kein JSON,
+            # aber ein sicher auswertbares Python-Literal. ast.literal_eval
+            # akzeptiert ausschliesslich Literale und fuehrt keinen Code aus.
+            try:
+                payload = ast.literal_eval(source)
+            except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+                payload = None
         if payload is not None:
             before = len(normalized)
             if not add_candidate(payload):
@@ -4629,6 +4651,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
         for item in selected_tools:
             base_ollama_tools.append({"type": "function", "function": {"name": item["name"], "description": item.get("description", ""), "parameters": item.get("parameters", {"type": "object", "properties": {}})}})
     pending_python_folder_write = None
+    pending_python_writer_retries = 0
     def protocol_event(kind, data):
         event = {
             "timestamp": datetime.now().astimezone().isoformat(timespec="milliseconds"),
@@ -4829,6 +4852,39 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                 })
         if not calls:
             answer = str(message.get("content", "")).strip()
+            if pending_python_folder_write and answer:
+                pending_python_writer_retries += 1
+                protocol_event("project_file_writer_retry", {
+                    "request_number": request_number,
+                    "project_folder": pending_python_folder_write["folder"],
+                    "required_path": pending_python_folder_write["path"],
+                    "retry": pending_python_writer_retries,
+                    "reason": "Das Modell hat keinen ausführbaren write_project_file-Aufruf geliefert.",
+                })
+                if pending_python_writer_retries <= 2:
+                    # Die vorherige Modellantwort bleibt als Kontext erhalten,
+                    # wird aber nicht als abgeschlossener Auftrag ausgegeben.
+                    conversation.append(message)
+                    force_text_tool_mode = True
+                    conversation.append({
+                        "role": "user",
+                        "content": (
+                            "Deine letzte Antwort wurde NICHT als Werkzeugaufruf ausgeführt. "
+                            "Die Datei existiert daher noch nicht. Gib jetzt ausschließlich einen "
+                            "gültigen JSON-Werkzeugaufruf ohne Markdown-Codeblock aus: "
+                            '{"name":"write_project_file","arguments":{"path":"'
+                            + pending_python_folder_write["path"]
+                            + '","content":"VOLLSTÄNDIGER PYTHON-QUELLTEXT"}}. '
+                            "Der content-Wert muss ein normaler JSON-String sein, kein Objekt mit type/value. "
+                            "Erfinde keinen Erfolg und wiederhole create_project_folder nicht."
+                        ),
+                    })
+                    continue
+                return (
+                    "Die Python-Datei wurde NICHT erstellt. Das Modell hat trotz zwei "
+                    "automatischer Korrekturversuche keinen ausführbaren write_project_file-Aufruf geliefert. "
+                    "Der Projektordner bleibt bestehen: " + pending_python_folder_write["folder"]
+                )
             if explicit_memory and not use_project_tools:
                 target_label = "globalen Gedächtnis" if explicit_memory["target"] == "global" else "Gesprächsgedächtnis dieses Chats"
                 if isinstance(explicit_memory_result, dict) and (explicit_memory_result.get("saved") or explicit_memory_result.get("duplicate")) and explicit_memory_result.get("verified"):
@@ -5157,6 +5213,42 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                     "stderr": str(result.get("stderr", "")) if isinstance(result, dict) else "",
                 })
             conversation.append({"role":"tool", "tool_name":name, "content":json.dumps(result, ensure_ascii=False)})
+            # Nach jedem erfolgreichen Schreiben einer Python-Datei die Syntax
+            # deterministisch prüfen. Kleine lokale Modelle überspringen diesen
+            # Schritt gelegentlich oder behaupten fälschlich, der Code sei fertig.
+            # Das Prüfergebnis geht als echtes Werkzeugergebnis zurück ins Modell,
+            # damit Syntaxfehler vor einem ausdrücklich verlangten Start korrigiert
+            # werden können. Es wird kein Projektcode ausgeführt.
+            if (
+                name == "write_project_file"
+                and isinstance(result, dict)
+                and result.get("saved")
+                and str(args.get("path", "")).casefold().endswith(".py")
+                and tools.project_read_enabled
+                and any(item.get("name") == "check_project_python" for item in selected_tools)
+            ):
+                try:
+                    syntax_result = tools.call("check_project_python", {})
+                except Exception as exc:
+                    syntax_result = {"ok": False, "error": str(exc)}
+                protocol_event("tool_call", {
+                    "request_number": request_number,
+                    "name": "check_project_python",
+                    "arguments": {},
+                    "automatic": True,
+                })
+                protocol_event("tool_result", {
+                    "request_number": request_number,
+                    "name": "check_project_python",
+                    "arguments": {},
+                    "result": syntax_result,
+                    "automatic": True,
+                })
+                conversation.append({
+                    "role": "tool",
+                    "tool_name": "check_project_python",
+                    "content": json.dumps(syntax_result, ensure_ascii=False),
+                })
             if (
                 name == "create_project_folder"
                 and requested_project_language == "python"
@@ -5172,6 +5264,7 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                         "folder": folder_name,
                         "path": f"{folder_name}/main.py",
                     }
+                    pending_python_writer_retries = 0
                     conversation.append({
                         "role": "user",
                         "content": (

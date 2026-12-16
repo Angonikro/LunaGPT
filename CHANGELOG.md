@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.8 - Qwen-Dateiwerkzeugaufrufe zuverlässig ausführen
+- Der Ollama-Textparser erkennt jetzt auch JSON-ähnliche Werkzeugaufrufe, bei denen Qwen mehrzeilige Datei-Inhalte mit Python-Triple-Anführungszeichen ausgibt.
+- Solche Aufrufe werden ausschließlich mit `ast.literal_eval` als sichere Literale gelesen; es wird kein Modellcode ausgeführt.
+- Typisierte Stringparameter für `write_project_file` werden sowohl mit dem Schlüssel `content` als auch mit dem Schlüssel `value` unterstützt.
+- Werkzeugfreigabe und vorhandene Parameterschema-Prüfung bleiben verbindlich; ungültige Argumente werden weiterhin abgewiesen.
+
 ## 1.15.7 - Ollama-Werkzeugaufrufe mit typisiertem Stringinhalt erkennen
 - Der Ollama-Textparser entpackt beim Werkzeug `write_project_file` zusätzlich Qwens typisierte Stringdarstellung `{type: "string", content: "..."}`.
 - Anschließend wird der entpackte Dateiinhalt wie bisher gegen die freigegebene Werkzeugliste und das vorhandene Parameterschema geprüft.

@@ -1,4 +1,4 @@
-# LunaGPT 1.15.7
+# LunaGPT 1.15.8
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
@@ -109,6 +109,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Online-Bildgenerierung über AI Horde
 - Python und c++ Programmierung möglich.
 - Ollama-Programmiermodus: JSON-Werkzeugaufrufe im Qwen-Format `{"function": "werkzeugname", "arguments": {...}}` werden erkannt, schema-geprüft und ausgeführt statt als Chattext angezeigt zu werden.
+- Ollama-Dateiwerkzeuge: JSON-ähnliche Qwen-Aufrufe mit Python-Triple-Quotes sowie typisierte Stringparameter unter `content` oder `value` werden sicher als Literale erkannt und vor der Ausführung gegen die Werkzeugfreigabe und das Parameterschema geprüft.
 - Der Ollama-Programmiermodus hält bei neuen Python-Projekten die Projektpfade vor und nach der automatischen Registrierung konsistent, behandelt wiederholte Ordneraufrufe für denselben laufenden Projektauftrag idempotent und priorisiert Python-/GTK4-Prüfschritte.
 - Gute Programmier Unterstützung für ChatGPT, Gemini und Github-Copilot, unter Ollama bedingt getestet. gemma4, qwen3.5 und ministral-3 funktionieren im moment am besten.
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
@@ -670,7 +671,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.7_all.deb
+sudo apt install ./lunagpt_1.15.8_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -755,14 +756,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.15.7_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.15.8_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.7_all.deb
-dpkg-deb -c dist/lunagpt_1.15.7_all.deb
+dpkg-deb -I dist/lunagpt_1.15.8_all.deb
+dpkg-deb -c dist/lunagpt_1.15.8_all.deb
 ```
 
 ## Projektstruktur
