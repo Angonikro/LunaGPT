@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.7 - Ollama-Werkzeugaufrufe mit typisiertem Stringinhalt erkennen
+- Der Ollama-Textparser entpackt beim Werkzeug `write_project_file` zusätzlich Qwens typisierte Stringdarstellung `{type: "string", content: "..."}`.
+- Anschließend wird der entpackte Dateiinhalt wie bisher gegen die freigegebene Werkzeugliste und das vorhandene Parameterschema geprüft.
+- Andere Werkzeuge und die übrigen KI-Anbieter bleiben unverändert.
+
 ## 1.15.6 - Trennung von Desktop-App-Start und Projektstart
 - Der Programmiermodus stellt das Desktop-Startwerkzeug `start_allowed_application` den KI-Anbietern nicht mehr bereit.
 - Projektanwendungen werden im Programmiermodus ausschließlich über die vorhandenen Projekt-/Arbeitsbereich-Werkzeuge gestartet.

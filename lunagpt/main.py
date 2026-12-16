@@ -3719,6 +3719,18 @@ def _ollama_text_tool_calls(content, available_tools):
     if not text:
         return []
 
+    # Einige Modelle geben einen Werkzeugaufruf fälschlich als normalen
+    # Antworttext in einer <tool_response>...</tool_response>-Huelle aus.
+    # Den Inhalt dieser eindeutigen Huelle wie einen normalen Tool-JSON-Aufruf
+    # behandeln; die anschliessende Allowlist- und Schema-Pruefung bleibt gleich.
+    wrapped_response = re.search(
+        r"<tool_response>\s*(.*?)\s*</tool_response>",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    if wrapped_response:
+        text = wrapped_response.group(1).strip()
+
     # Bevorzugt ausdrücklich als JSON markierte Codeblöcke. Wenn kein solcher
     # Block existiert, wird nur der gesamte Inhalt als JSON-Sequenz geprüft.
     fenced_blocks = []
@@ -3736,6 +3748,46 @@ def _ollama_text_tool_calls(content, available_tools):
     }
     normalized = []
     decoder = json.JSONDecoder()
+
+    def escape_control_chars_inside_json_strings(value):
+        """Escape raw control characters and invalid JSON escapes inside strings."""
+        output = []
+        in_string = False
+        index = 0
+        valid_escapes = '"\\\\/bfnrtu'
+        while index < len(value):
+            char = value[index]
+            code = ord(char)
+            if in_string:
+                if char == "\\":
+                    if index + 1 < len(value) and value[index + 1] in valid_escapes:
+                        output.append(char)
+                        output.append(value[index + 1])
+                        index += 2
+                        continue
+                    # Keep a literal backslash (e.g. Qwen's \_ markdown escape)
+                    # as an escaped backslash in the JSON source.
+                    output.append(r"\\")
+                elif char == '"':
+                    output.append(char)
+                    in_string = False
+                elif code < 0x20:
+                    if char == "\n":
+                        output.append(r"\n")
+                    elif char == "\r":
+                        output.append(r"\r")
+                    elif char == "\t":
+                        output.append(r"\t")
+                    else:
+                        output.append("\\u%04x" % code)
+                else:
+                    output.append(char)
+            else:
+                output.append(char)
+                if char == '"':
+                    in_string = True
+            index += 1
+        return "".join(output)
 
     def add_candidate(candidate):
         if isinstance(candidate, dict) and isinstance(candidate.get('tool_calls'), list):
@@ -3773,6 +3825,17 @@ def _ollama_text_tool_calls(content, available_tools):
                     return False
             if not isinstance(name, str) or name not in allowed or not isinstance(args, dict):
                 return False
+            # Qwen2.5-Coder kann den Inhalt eines String-Parameters als
+            # typisiertes Objekt ausgeben: {"type": "string", "content": "..."}.
+            # Für write_project_file wird ausschließlich diese eindeutige
+            # String-Hülle vor der normalen Schema-Prüfung entpackt.
+            if name == "write_project_file":
+                file_content = args.get("content")
+                if (isinstance(file_content, dict)
+                        and file_content.get("type") == "string"
+                        and isinstance(file_content.get("content"), str)):
+                    args = dict(args)
+                    args["content"] = file_content["content"]
             schema = allowed[name].get('parameters') or {}
             properties = schema.get('properties') or {}
             required = schema.get('required') or []
@@ -3808,8 +3871,13 @@ def _ollama_text_tool_calls(content, available_tools):
         if not source:
             continue
         # Erst den normalen Einzelfall versuchen (einschließlich JSON-Array).
+        # Qwen kann rohe Zeilenumbrueche in JSON-Stringwerten liefern,
+        # insbesondere im mehrzeiligen Inhalt von write_project_file.
+        # Vor dem JSON-Decoding werden nur solche Steuerzeichen innerhalb
+        # von Strings escaped; der dekodierte Dateiinhalt bleibt unveraendert.
+        json_source = escape_control_chars_inside_json_strings(source)
         try:
-            payload = json.loads(source)
+            payload = json.loads(json_source)
         except (TypeError, ValueError):
             payload = None
         if payload is not None:
@@ -3897,13 +3965,13 @@ def _ollama_text_tool_calls(content, available_tools):
         pos = 0
         parsed_any = False
         before = len(normalized)
-        while pos < len(source):
-            while pos < len(source) and (source[pos].isspace() or source[pos] == ','):
+        while pos < len(json_source):
+            while pos < len(json_source) and (json_source[pos].isspace() or json_source[pos] == ','):
                 pos += 1
-            if pos >= len(source):
+            if pos >= len(json_source):
                 break
             try:
-                candidate, next_pos = decoder.raw_decode(source, pos)
+                candidate, next_pos = decoder.raw_decode(json_source, pos)
             except json.JSONDecodeError:
                 parsed_any = False
                 break
@@ -3912,7 +3980,7 @@ def _ollama_text_tool_calls(content, available_tools):
                 break
             parsed_any = True
             pos = next_pos
-        if not parsed_any or source[pos:].strip() if pos < len(source) else not parsed_any:
+        if not parsed_any or json_source[pos:].strip() if pos < len(json_source) else not parsed_any:
             del normalized[before:]
 
     return normalized

@@ -1,4 +1,4 @@
-# LunaGPT 1.15.6
+# LunaGPT 1.15.7
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
@@ -670,7 +670,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.6_all.deb
+sudo apt install ./lunagpt_1.15.7_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -755,14 +755,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.15.6_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.15.7_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.6_all.deb
-dpkg-deb -c dist/lunagpt_1.15.6_all.deb
+dpkg-deb -I dist/lunagpt_1.15.7_all.deb
+dpkg-deb -c dist/lunagpt_1.15.7_all.deb
 ```
 
 ## Projektstruktur
