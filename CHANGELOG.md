@@ -1,3 +1,24 @@
+# Änderungsprotokoll
+
+## Version 1.16.0 - Dokumentenwerkstatt - Browser-Agenten 
+- Sichtbaren Browser-Agent direkt in LunaGPT integriert (QtWebEngine).
+- Browser-Navigation mit Zurück, Vorwärts, Neu laden, Startseite und Adresszeile ergänzt.
+- Browser-Befehlsleiste (Beta) für Öffnen, Suche, Navigation, Klicken, Scrollen und das Ausfüllen von Formularfeldern ergänzt.
+- Formulare werden durch die Befehlsleiste nicht automatisch abgeschickt; erkannte kritische Klicks verlangen eine Bestätigung.
+- Browser-Downloads werden ohne Speichern-Dialog automatisch im Ordner `Browser-Downloads` des aktiven Chat-Arbeitsbereichs gespeichert; gleichnamige Dateien werden nicht überschrieben.
+- Integrierte Anleitung um den Browser-Bereich auf Deutsch und Englisch erweitert.
+- Debian-Abhängigkeit `python3-pyside6.qtwebenginewidgets` ergänzt.
+- GPT, Ollama, GitHub Copilot und Gemini können den sichtbaren Browser-Agenten über das gemeinsame `browser_action`-Werkzeug schrittweise steuern.
+- Browseraktionen und Seitentexte bleiben sichtbar; Folgeaufträge desselben Chats können die Sitzung fortsetzen.
+- Suchmaschinen-Auswahl für den Browser-Agenten ergänzt: Google, Brave Search und DuckDuckGo. Die Auswahl wird in `browser_search_engine` gespeichert und gilt auch für die normale Browsersuche.
+- Englische Übersetzung der Einstellung „Suchmaschine für Browser-Agent“ und ihres Tooltips ergänzt.
+- Sicherheitsgrenzen: keine automatischen Formularübermittlungen, keine Passwortfeld-Befüllung und keine eigenständigen Käufe, Zahlungen, Nachrichten oder Löschungen.
+- Dokumentenwerkstatt direkt in LunaGPT integriert für DOCX, XLSX, PPTX und PDF ergänzt: Erstellen, Lesen, Bearbeiten und Text-Export zwischen den Formaten.
+- Bearbeitungen legen vor der Änderung eine Sicherung an; Erstellen und Exportieren überschreiben keine vorhandenen Dateien.
+- Werkzeugzugriff für GPT, Ollama, GitHub Copilot und Gemini ergänzt; Dateien bleiben im Dokumente-Unterordner des jeweiligen Chat-Arbeitsbereichs.
+- Deutsche und englische Hilfe, README, Abhängigkeitsliste und Menüeintrag um die Dokumentenwerkstatt erweitert.
+- PowerPoint-Bibliothek direkt mitgeliefert; die nicht verfügbare Debian-Abhängigkeit `python3-pptx` durch verfügbare Trixie-Pakete ersetzt.
+
 # Changelog
 
 ## 1.15.8 - Qwen-Dateiwerkzeugaufrufe zuverlässig ausführen

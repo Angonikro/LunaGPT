@@ -425,3 +425,145 @@ LunaGPT 1.13.8 – Optionale Ollama-Internetsuche
 - SearXNG-Adresse unter Einstellungen → SearXNG-Serveradresse konfigurieren.
 - Standardadresse: http://127.0.0.1:8080 (SearXNG muss separat laufen und JSON-Suche erlauben).
 - Ohne aktiviertes Kontrollkästchen bleibt Ollama vollständig lokal.
+
+
+------------------------------------------------------------
+BROWSER-AGENT (BETA) – DEUTSCHE BEISPIELE
+------------------------------------------------------------
+Browser über Werkzeuge → Browser-Agent öffnen oder Strg+B starten.
+Unterstützte Befehle in der Browser-Befehlsleiste:
+  "Öffne example.com"
+  "Suche nach Raspberry Pi"
+  "Zurück"
+  "Vorwärts"
+  "Neu laden"
+  "Klicke [Text]"
+  "Scrolle runter" / "Scrolle hoch"
+  "Fülle [Feld] mit [Text]"
+
+Formulare werden nicht automatisch abgeschickt. Kritische Klicks können
+eine Bestätigung verlangen. Browser-Downloads werden automatisch im Ordner
+„Browser-Downloads“ des aktuellen Chat-Arbeitsbereichs gespeichert.
+Die Suchmaschine lässt sich in den Einstellungen auswählen: Google, Brave
+Search oder DuckDuckGo. Die Auswahl wird dauerhaft gespeichert.
+
+------------------------------------------------------------
+BROWSER AGENT (BETA) – ENGLISH EXAMPLES
+------------------------------------------------------------
+Open the browser from Tools → Open browser agent or press Ctrl+B.
+Supported commands in the browser command bar:
+  "Open example.com"
+  "Search for Raspberry Pi"
+  "Back"
+  "Forward"
+  "Reload"
+  "Click [text]"
+  "Scroll down" / "Scroll up"
+  "Fill [field] with [text]"
+
+Forms are never submitted automatically. Critical clicks may require
+confirmation. Browser downloads are saved automatically in the current
+chat workspace under “Browser-Downloads”. Choose Google, Brave Search or
+DuckDuckGo in Settings; the selected search engine is saved persistently.
+
+
+LunaGPT 1.16.0 – KI-Steuerung des sichtbaren Browser-Agenten
+DEUTSCH:
+- „Suche nach …“ oder „Recherchiere …“ startet eine Webaufgabe im sichtbaren Browser.
+- „Öffne https://example.com“ öffnet eine angegebene Adresse.
+- „Lies die aktuelle Seite“, „Öffne den ersten passenden Link“ oder „Scrolle weiter“ setzen die Browserarbeit im selben Chat fort.
+- Die KI kann sichtbare Seiteninhalte lesen und passende Links öffnen.
+- Formulare werden nicht automatisch abgeschickt. Passwortfelder werden nicht automatisch ausgefüllt.
+- Käufe, Zahlungen, Nachrichten und Löschungen werden nicht eigenständig ausgeführt.
+- Bei Anmeldung, CAPTCHA oder einer notwendigen Nutzerentscheidung musst du selbst übernehmen.
+
+ENGLISH:
+- “Search for …” or “Research …” starts a web task in the visible browser.
+- “Open https://example.com” opens a specified address.
+- “Read the current page”, “Open the first relevant link”, or “Scroll further” continue browser work in the same chat.
+- The AI can read visible page content and open relevant links.
+- Forms are never submitted automatically. Password fields are never filled automatically.
+- Purchases, payments, messages and deletions are not carried out autonomously.
+- You must take over for sign-ins, CAPTCHAs or required user decisions.
+
+
+------------------------------------------------------------
+12. DOKUMENTENWERKSTATT – WORD, EXCEL, POWERPOINT UND PDF
+------------------------------------------------------------
+Die KI kann im aktuellen Chat-Arbeitsbereich im Unterordner „Dokumente“
+Dateien erstellen, lesen, bearbeiten und in ein anderes unterstütztes
+Dokumentenformat exportieren.
+
+WORD / DOCX
+  „Erstelle ein Word-Dokument mit dem Titel Projektplan.“
+  „Lies den Inhalt von Bericht.docx.“
+  „Hänge diesen Absatz an Bericht.docx an: …“
+  „Ersetze in Bericht.docx den Text ‚Entwurf‘ durch ‚Freigegeben‘.“
+
+EXCEL / XLSX
+  „Erstelle eine Excel-Tabelle mit den Spalten Name, Datum und Status.“
+  „Lies die Arbeitsmappe Aufgaben.xlsx.“
+  „Füge diese Zeilen in Aufgaben.xlsx ein: …“
+  „Setze in Aufgaben.xlsx die Zelle B2 auf Erledigt.“
+
+POWERPOINT / PPTX
+  „Erstelle eine PowerPoint-Präsentation mit fünf Folien zum Thema …“
+  „Lies die Folientexte aus Vortrag.pptx.“
+  „Füge Vortrag.pptx eine Folie mit dem Titel Zusammenfassung hinzu.“
+
+PDF
+  „Erstelle ein PDF mit dem Titel …“
+  „Lies den Text aus Anleitung.pdf.“
+  „Hänge eine zusätzliche Textseite an Anleitung.pdf an.“
+
+EXPORT
+  „Exportiere Bericht.docx als PDF.“
+  „Exportiere Aufgaben.xlsx als Word-Dokument.“
+
+SICHERHEIT UND GRENZEN
+  - Dateien liegen im Ordner Dokumente des aktuellen Chat-Arbeitsbereichs.
+  - Vor einer Bearbeitung wird eine Sicherungskopie erstellt.
+  - Beim Erstellen und Exportieren werden vorhandene Dateien nicht überschrieben.
+  - Der Export überträgt den Textinhalt; komplexe Formatierungen werden nicht
+    vollständig in das Zielformat übernommen.
+  - Bei gescannten PDFs ohne Textebene ist eine gesonderte OCR-/Bildanalyse
+    erforderlich.
+
+------------------------------------------------------------
+13. DOCUMENT WORKSHOP – WORD, EXCEL, POWERPOINT AND PDF
+------------------------------------------------------------
+The AI can create, read, edit and export documents in the current chat
+workspace, in its „Dokumente“ subfolder.
+
+WORD / DOCX
+  “Create a Word document titled Project Plan.”
+  “Read the contents of report.docx.”
+  “Append this paragraph to report.docx: …”
+  “Replace the text ‘Draft’ with ‘Approved’ in report.docx.”
+
+EXCEL / XLSX
+  “Create an Excel workbook with columns Name, Date and Status.”
+  “Read tasks.xlsx.”
+  “Add these rows to tasks.xlsx: …”
+  “Set cell B2 in tasks.xlsx to Done.”
+
+POWERPOINT / PPTX
+  “Create a PowerPoint presentation with five slides about …”
+  “Read the slide text from presentation.pptx.”
+  “Add a slide titled Summary to presentation.pptx.”
+
+PDF
+  “Create a PDF titled …”
+  “Read the text from guide.pdf.”
+  “Append an additional text page to guide.pdf.”
+
+EXPORT
+  “Export report.docx as PDF.”
+  “Export tasks.xlsx as a Word document.”
+
+SAFETY AND LIMITATIONS
+  - Files are stored in the Dokumente folder of the current chat workspace.
+  - A backup is created before editing.
+  - Create and export operations never overwrite existing files.
+  - Export transfers text content; complex formatting is not fully preserved.
+  - Scanned PDFs without a text layer require separate OCR/image analysis.

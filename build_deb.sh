@@ -1,5 +1,5 @@
 #!/bin/sh
-# LunaGPT release line 1.15.8; actual package version comes from lunagpt/version.py.
+# LunaGPT development line 1.16.0; actual package version comes from lunagpt/version.py.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="$ROOT/dist"
@@ -19,6 +19,12 @@ chmod 755 "$STAGE/DEBIAN"
 cp "$ROOT/bin/lunagpt" "$STAGE/usr/bin/lunagpt"
 chmod 755 "$STAGE/usr/bin/lunagpt"
 cp "$ROOT/lunagpt/"*.py "$STAGE/usr/share/lunagpt/lunagpt/"
+chmod 644 "$STAGE/usr/share/lunagpt/lunagpt/"*.py
+if [ -d "$ROOT/lunagpt/vendor" ]; then
+  cp -a "$ROOT/lunagpt/vendor" "$STAGE/usr/share/lunagpt/lunagpt/"
+  find "$STAGE/usr/share/lunagpt/lunagpt/vendor" -type d -exec chmod 755 {} +
+  find "$STAGE/usr/share/lunagpt/lunagpt/vendor" -type f -exec chmod 644 {} +
+fi
 cp "$ROOT/requirements.txt" "$STAGE/usr/share/lunagpt/requirements.txt"
 cp "$ROOT/requirements-copilot.txt" "$STAGE/usr/share/doc/lunagpt/requirements-copilot.txt"
 cp "$ROOT/login_copilot.sh" "$STAGE/usr/share/doc/lunagpt/login_copilot.sh"

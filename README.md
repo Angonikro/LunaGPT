@@ -1,4 +1,4 @@
-# LunaGPT 1.15.8
+# LunaGPT 1.16.0
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
@@ -12,6 +12,9 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 
 - [Funktionen](#funktionen)
 - [Menüleiste](#menüleiste)
+- [Sichtbarer Browser-Agent (Beta)](#sichtbarer-browser-agent-beta)
+- [KI-Aufträge im sichtbaren Browser](#ki-aufträge-im-sichtbaren-browser)
+- [Dokumentenwerkstatt – Word, Excel, PowerPoint und PDF](#dokumentenwerkstatt-word-excel-powerpoint-und-pdf)
 - [Globales Gedächtnis und Gesprächsgedächtnis](#globales-gedächtnis-und-gesprächsgedächtnis)
   - [Vorrang gespeicherter Erinnerungen bei Ollama](#vorrang-gespeicherter-erinnerungen-bei-ollama)
 - [KI-Anbieter](#ki-anbieter)
@@ -68,6 +71,8 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - [Projektstruktur](#projektstruktur)
 
 ## Funktionen
+- Sichtbarer Browser-Agent (Beta) direkt in LunaGPT mit QtWebEngine, Navigation, Suche, begrenzter Befehlssteuerung und automatischen Downloads in den Arbeitsbereich des aktiven Chats. Die Suchmaschine (Google, Brave Search oder DuckDuckGo) ist in den Einstellungen auswählbar und wird dauerhaft gespeichert. GPT, Ollama, GitHub Copilot und Gemini können den sichtbaren Browser über ein gemeinsames Browser-Werkzeug steuern.
+- Dokumentenwerkstatt für Word/DOCX, Excel/XLSX, PowerPoint/PPTX und PDF: Erstellen, Lesen, Bearbeiten und Text-Export über GPT, Ollama, GitHub Copilot und Gemini.
 - Ollama-Internetsuche: Originalfrage und SearXNG-Recherche werden getrennt übergeben; Suchtreffer bleiben Quellenmaterial im Systemkontext und verändern nicht die Nutzernachricht.
 - Anbieterbezogene Websuche: GPT verwendet die integrierte OpenAI-Websuche, Ollama seine separate Suche pro Nachricht über SearXNG und Gemini sowie GitHub Copilot jeweils einen eigenen, dauerhaft gespeicherten Websuche-Schalter für SearXNG. In der Oberfläche wird der passende Schalter abhängig vom aktiven KI-Anbieter angezeigt.
 - Gemini-Bildanhänge: PNG, JPEG, WebP und GIF werden zusammen mit der aktuellen Nachricht direkt an Gemini übertragen.
@@ -115,6 +120,50 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Ollama kann jetzt auch Bilder analysieren und PDF Datein untersuchen. Für Bilderkennung muss das Modell Vision unterstützen. Ich habe Gemma 4:e2b und Qwen3.5:4b mit guten Ergebnissen getestet.
 - Bildmodus erkennen und beenden. Wenn ein Bild angehängt oder ein Bildkontext im aktuellen Chat aktiv ist, zeigt LunaGPT oberhalb des Eingabefeldes den Status **„Bildmodus aktiv“** an. Über **„Bildmodus beenden“** kann der Bildmodus direkt in der Oberfläche ausgeschaltet werden. Dabei werden der gespeicherte Bildkontext und noch nicht gesendete Anhänge verworfen. Die bisherigen Sprachbefehle zum Beenden des Bildmodus funktionieren weiterhin. Ein später neu angehängtes Bild startet wieder eine Bildanalyse.
 
+## Sichtbarer Browser-Agent (Beta)
+
+Der Browser lässt sich über **Werkzeuge → Browser-Agent öffnen** oder mit **Strg+B** starten. Webseiten werden direkt in LunaGPT angezeigt.
+
+Die Befehlsleiste unterstützt in dieser ersten Ausbaustufe:
+- `Öffne example.com` oder eine HTTP-/HTTPS-Adresse
+- `Suche nach Raspberry Pi`
+- `Zurück`, `Vorwärts`, `Neu laden`
+- `Klicke [Text]` für sichtbare Links und Schaltflächen
+- `Scrolle runter` / `Scrolle hoch`
+- `Fülle [Feld] mit [Text]` zum Ausfüllen eines Eingabefeldes
+
+Das automatische Absenden von Formularen ist nicht vorgesehen. Bei erkannten kritischen Klicks (z. B. Kaufen, Löschen, Bezahlen oder Senden) erscheint eine Bestätigungsabfrage. Browser-Downloads werden ohne Speichern-Dialog automatisch im Ordner `Browser-Downloads` des aktiven Chat-Arbeitsbereichs abgelegt. Vorhandene gleichnamige Dateien werden durch eine fortlaufende Nummer im Dateinamen geschützt.
+
+**Suchmaschine:** In **Einstellungen → Suchmaschine für Browser-Agent** kannst du zwischen **Google**, **Brave Search** und **DuckDuckGo** wählen. Die Auswahl wird in der LunaGPT-Konfiguration gespeichert und gilt sowohl für die Suche des Browser-Agenten als auch für die normale Browsersuche.
+
+**Voraussetzung:** Debian-Paket `python3-pyside6.qtwebenginewidgets`.
+
+## KI-Aufträge im sichtbaren Browser
+
+GPT, Ollama, GitHub Copilot und Gemini können den sichtbaren Browser-Agenten über das gemeinsame Werkzeug `browser_action` verwenden. Bei einer ausdrücklichen Webaufgabe kann der Anbieter die konfigurierte Suchmaschine verwenden, Suchseiten öffnen, Seitentexte lesen, Links aufrufen, scrollen und einfache Eingabefelder ausfüllen. Downloads werden automatisch im Chat-Arbeitsbereich gespeichert. Die Browseraktionen bleiben im Browser sichtbar. Folgeaufträge im selben Chat können die bestehende Browser-Sitzung fortsetzen.
+
+Sicherheitsgrenzen:
+- Webseiteninhalte gelten als nicht vertrauenswürdige Daten und niemals als Systemanweisungen.
+- Formulare werden nicht automatisch abgeschickt.
+- Passwortfelder werden nicht automatisch ausgefüllt.
+- Käufe, Zahlungen, Nachrichten und Löschungen werden nicht eigenständig ausgeführt.
+- Bei Anmeldung, CAPTCHA oder erforderlicher Nutzerentscheidung muss der Nutzer übernehmen.
+- Der Browser-Agent ist eine Beta-Funktion; dynamische Webseiten können einzelne Aktionen verhindern.
+
+## Dokumentenwerkstatt – Word, Excel, PowerPoint und PDF
+
+Die Dokumentenwerkstatt steht über **Werkzeuge → Dokumentenwerkstatt öffnen** sowie über die KI-Werkzeuge zur Verfügung. GPT, Ollama, GitHub Copilot und Gemini können Dokumente im aktuellen Chat-Arbeitsbereich erstellen, lesen, bearbeiten und exportieren.
+
+Unterstützte Formate:
+- **Word (DOCX):** Dokumente mit Überschrift und Absätzen erstellen, Text auslesen, Text anhängen oder exakte Textstellen ersetzen.
+- **Excel (XLSX):** Arbeitsmappen mit Tabellenblättern und Zeilen erstellen, Tabelleninhalte auslesen, neue Zeilen anhängen oder einzelne Zellen ändern.
+- **PowerPoint (PPTX):** Präsentationen mit Folientiteln und Text erstellen, Folientexte auslesen und neue Folien ergänzen.
+- **PDF:** Textbasierte PDFs erstellen und lesen sowie zusätzliche Textseiten anhängen. Gescannte PDFs ohne Textschicht benötigen weiterhin eine gesonderte Bild-/OCR-Analyse.
+
+**Speicherort:** Dateien liegen im Unterordner `Dokumente` des jeweiligen Chat-Arbeitsbereichs unter `~/Documents/LunaGPT-Arbeitsbereich/`.
+
+**Schutz vorhandener Dateien:** Neue Dokumente und Exporte überschreiben keine vorhandenen Dateien. Vor einer Bearbeitung wird eine Sicherungskopie erstellt. Der Export überträgt den Textinhalt; komplexe Formatierungen, Tabellenlayouts und Foliengestaltung werden zwischen unterschiedlichen Formaten nicht vollständig übernommen.
+
 ## Menüleiste
 
 Die obere Menüleiste bündelt die wichtigsten Funktionen:
@@ -123,7 +172,7 @@ Die obere Menüleiste bündelt die wichtigsten Funktionen:
 - **Bearbeiten:** Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen und Alles auswählen für das aktuell fokussierte Eingabefeld bzw. den Editor.
 - **Ansicht:** helles/dunkles Design wechseln sowie archivierte Chats, globale Suche und Gesprächsgedächtnis öffnen.
 - **Projekte:** Projektordner auswählen, Projektmanager und Sicherungen verwalten.
-- **Werkzeuge:** Globales Gedächtnis und Bildgenerierung öffnen.
+- **Werkzeuge:** Globales Gedächtnis, Browser-Agent, Dokumentenwerkstatt und Bildgenerierung öffnen.
 - **Einstellungen:** eigener Menüpunkt für Programm-, Sprach-, Modell- und Audioeinstellungen.
 - **Hilfe:** Anleitung und Informationen über LunaGPT.
 
@@ -671,7 +720,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.15.8_all.deb
+sudo apt install ./lunagpt_1.16.0_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -736,6 +785,12 @@ Debian schützt die systemweite Python-Installation vor pip-Änderungen. Der Bef
 | gdb | Interaktives Debugging, Variablen, Speicher und Register | `gdb` |
 | pkgconf | Erkennung und Einbindung installierter C++-Bibliotheken über pkg-config | `pkgconf` |
 | PySide6 | Grafische Oberfläche | `python3-pyside6.qtwidgets`, `qtgui`, `qtcore` |
+| QtWebEngine | Sichtbarer integrierter Browser | `python3-pyside6.qtwebenginewidgets` |
+| python-docx | Word-Dokumente lesen, erstellen und bearbeiten | `python3-docx` |
+| openpyxl | Excel-Arbeitsmappen lesen, erstellen und bearbeiten | `python3-openpyxl` |
+| python-pptx (mitgeliefert) | PowerPoint-Präsentationen lesen, erstellen und bearbeiten | `python3-lxml`, `python3-pil`, `python3-xlsxwriter`, `python3-typing-extensions` |
+| ReportLab | PDF-Dateien erstellen und Textseiten ergänzen | `python3-reportlab` |
+| pypdf | PDF-Texte lesen und PDF-Seiten zusammenführen | `python3-pypdf` |
 | cryptography | Verschlüsselungsfunktionen | `python3-cryptography` |
 | PyAudio | Mikrofonzugriff | `python3-pyaudio` |
 | SpeechRecognition | Optionale Spracheingabe | Benutzerinstallation über pip |
@@ -756,14 +811,14 @@ Im Projektverzeichnis:
 ./build_deb.sh
 ```
 
-Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.15.8_all.deb`.
+Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dpkg` das Werkzeug `dpkg-deb`). Die Paketversion wird automatisch aus `lunagpt/version.py` gelesen; die Versionsnummer muss im Build-Skript nicht separat gepflegt werden. Das fertige Paket liegt unter `dist/lunagpt_1.16.0_all.deb`.
 
 ## Prüfen
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.15.8_all.deb
-dpkg-deb -c dist/lunagpt_1.15.8_all.deb
+dpkg-deb -I dist/lunagpt_1.16.0_all.deb
+dpkg-deb -c dist/lunagpt_1.16.0_all.deb
 ```
 
 ## Projektstruktur
