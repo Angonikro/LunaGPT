@@ -5297,6 +5297,10 @@ class AgentTools:
                         errors.append({"path":str(item.relative_to(self.project_root)),"error":"Datei größer als 1,5 MB; übersprungen"})
                         continue
                     source=item.read_text(encoding="utf-8")
+                    if not source.strip():
+                        errors.append({"path":str(item.relative_to(self.project_root)),
+                                       "error":"Datei ist leer; keine gültige Programmdatei zum Prüfen."})
+                        continue
                     ast.parse(source,filename=str(item))
                     checked.append(str(item.relative_to(self.project_root)))
                 except SyntaxError as exc:
@@ -5576,6 +5580,8 @@ class AgentTools:
             target=self._project_safe(requested_path); content=args.get("content","")
             if not isinstance(content,str):
                 raise ValueError("Dateiinhalt muss Text sein.")
+            if not content.strip():
+                raise ValueError("Leere Projektdateien werden nicht gespeichert. Vollständigen Dateiinhalt übergeben.")
             if len(content)>2_000_000:
                 raise ValueError("Projektdateien sind auf 2 MB begrenzt.")
             # Python-Dateien vor dem Schreiben syntaktisch prüfen. So landen
@@ -9356,6 +9362,37 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
     latest_user_text = next((_message_plain_text(item) for item in reversed(messages)
                              if isinstance(item, dict) and item.get("role") == "user"), "")
     programming_mode = _messages_use_programming_mode(messages)
+    protocol_callback = config.get("_gemini_protocol_callback")
+    # Einen ausdrücklich verlangten Unterordner vor dem ersten Modellaufruf
+    # anlegen. Diese Absicherung gehört ausschließlich zum Gemini-Agenten.
+    requested_project_folder = None
+    if programming_mode and agent.project_root is not None and agent.project_write_enabled:
+        folder_match = re.search(
+            r"\b(?:unterordner|projektordner|ordner)\s+(?:namens|mit\s+dem\s+namen)\s+"
+            r"[`'\"“]?([A-Za-z0-9ÄÖÜäöüß_-]{1,80})",
+            latest_user_text or "", re.IGNORECASE
+        )
+        if folder_match:
+            requested_project_folder = folder_match.group(1).strip()
+            try:
+                folder_result = agent.call("create_project_folder", {"path": requested_project_folder})
+                if callable(protocol_callback):
+                    protocol_callback({
+                        "provider": "Google Gemini", "kind": "project_folder_precreation",
+                        "folder": requested_project_folder, "result": folder_result
+                    })
+            except Exception as folder_exc:
+                message = (
+                    f"Der ausdrücklich verlangte Projekt-Unterordner '{requested_project_folder}' "
+                    f"konnte nicht angelegt werden: {folder_exc}. "
+                    "Es wurden keine Projektdateien im Hauptordner angelegt."
+                )
+                if callable(protocol_callback):
+                    protocol_callback({
+                        "provider": "Google Gemini", "kind": "project_folder_precreation_error",
+                        "folder": requested_project_folder, "error": str(folder_exc)
+                    })
+                return message
     system += (
         "\n\nANHÄNGE: Behandle angehängte Dateien als vom Nutzer bereitgestelltes "
         "Quell- und Informationsmaterial. Untersuche sie mit den Anhangswerkzeugen, "
@@ -9695,6 +9732,60 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
                 args = alternate_args if isinstance(alternate_args, dict) else (args if isinstance(args, dict) else {})
             if not isinstance(args, dict):
                 raise RuntimeError(f"Gemini hat ungültige Argumente für das Werkzeug '{name}' geliefert.")
+            # Gemini-Modelle verwenden gelegentlich abweichende Parameternamen.
+            # Diese Aliase werden nur für die bekannten Projektdatei-Werkzeuge übernommen.
+            project_path_tools = {
+                "create_project_folder", "register_new_project_folder",
+                "write_project_file", "patch_project_file", "repair_project_file",
+                "read_project_file", "check_project_python",
+            }
+            # Gemini kann Parameternamen mit abweichender Groß-/Kleinschreibung
+            # liefern (z. B. FolderName statt folder_name). Vergleiche deshalb
+            # normalisierte Schlüsselnamen statt nur exakte Schreibweisen.
+            normalized_argument_keys = {
+                re.sub(r"[^a-z0-9]", "", str(key).casefold()): (key, value)
+                for key, value in args.items()
+            }
+            if name in project_path_tools and not str(args.get("path") or "").strip():
+                for alias in ("foldername", "directoryname", "projectfolder", "filepath"):
+                    if alias in normalized_argument_keys:
+                        source_key, candidate = normalized_argument_keys[alias]
+                        if isinstance(candidate, str) and candidate.strip():
+                            args = dict(args)
+                            args["path"] = candidate.strip()
+                            if callable(protocol_callback):
+                                protocol_callback({
+                                    "provider": "Google Gemini", "kind": "tool_argument_recovery",
+                                    "tool": name, "field": "path", "source_field": str(source_key),
+                                })
+                            break
+            if name in {"write_project_file", "write_workspace_file"} and not isinstance(args.get("content"), str):
+                for alias in ("text", "filecontent", "code", "sourcecode"):
+                    if alias in normalized_argument_keys:
+                        source_key, candidate = normalized_argument_keys[alias]
+                        if isinstance(candidate, str):
+                            args = dict(args)
+                            args["content"] = candidate
+                            if callable(protocol_callback):
+                                protocol_callback({
+                                    "provider": "Google Gemini", "kind": "tool_argument_recovery",
+                                    "tool": name, "field": "content", "source_field": str(source_key),
+                                })
+                            break
+            if name in {"write_project_file", "write_workspace_file"}:
+                if not isinstance(args.get("content"), str) or not args["content"].strip():
+                    raise RuntimeError(
+                        f"Gemini hat für '{name}' keinen vollständigen Dateiinhalt übergeben. "
+                        "Es wurde keine leere Datei geschrieben."
+                    )
+            if (name == "write_project_file" and requested_project_folder
+                    and not getattr(agent, "_pending_project_folder", None)
+                    and agent.project_root is not None
+                    and agent.project_root.name.casefold() != requested_project_folder.casefold()):
+                raise RuntimeError(
+                    f"Der verlangte Projekt-Unterordner '{requested_project_folder}' wurde nicht angelegt. "
+                    "Schreiben in den Projekt-Hauptordner ist blockiert."
+                )
             if name == "document_action" and not document_action_requested:
                 if callable(protocol_callback):
                     protocol_callback({
@@ -9767,6 +9858,20 @@ def _gemini_agent_run(config, model, messages, attachments, chat_id, project_fol
                         "Es wurde keine Ersatz- oder Leerdatei angelegt.")
             try:
                 result=agent.call(name, args)
+                if name == "write_project_file" and isinstance(result, dict) and result.get("saved"):
+                    saved_target = Path(str(result.get("absolute_path") or ""))
+                    expected_content = args.get("content")
+                    if (not saved_target.is_file() or saved_target.is_symlink()
+                            or not isinstance(expected_content, str) or saved_target.stat().st_size == 0
+                            or saved_target.read_text(encoding="utf-8") != expected_content):
+                        result = {
+                            "success": False,
+                            "error": "Die gespeicherte Projektdatei konnte nicht vollständig verifiziert werden. "
+                                     "Der Schreibvorgang wird nicht als erfolgreich bestätigt.",
+                        }
+                    else:
+                        result["verified"] = True
+                        result["bytes_verified"] = saved_target.stat().st_size
             except Exception as exc:
                 result={"error":str(exc)}
             if callable(protocol_callback):

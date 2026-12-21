@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+
+## Version 1.16.2 - Gemini-Programmiermodus und Projektordner korrigiert
+- Gemini-Argumente für Projektordner- und Projektdateiwerkzeuge werden auch dann korrekt übernommen, wenn das Modell `folder_name` oder `file_path` statt `path` verwendet.
+- Dateiinhalt wird auch bei den alternativen Gemini-Parametern `text`, `file_content`, `code` oder `source_code` erkannt, wenn `content` fehlt.
+- Leere Datei-Inhalte werden abgewiesen, damit fehlerhafte Werkzeugaufrufe keine leeren Projektdateien erzeugen.
+- Erfolgreiche Gemini-Schreibvorgänge für Projektdateien werden anhand der tatsächlich gespeicherten Datei und ihres vollständigen Inhalts verifiziert.
+- Die Python-Syntaxprüfung meldet leere Python-Dateien als Fehler, statt sie als erfolgreich geprüfte Dateien zu zählen.
+- Ausdrücklich angeforderte neue Projekt-Unterordner werden vor den weiteren Gemini-Werkzeugaufrufen im ausgewählten Projekt-Hauptordner angelegt.
+- Gemini-Projektwerkzeuge erkennen alternative Parameternamen unabhängig von Groß-/Kleinschreibung, darunter `FolderName` und `folder_name`.
+- Projektdateien dürfen nicht mehr versehentlich im Projekt-Hauptordner gespeichert werden, wenn der ausdrücklich verlangte Unterordner nicht angelegt werden konnte.
+- Fehler in der Unterordner-Vorbereitung behoben: Die Prüfung wird ausschließlich im Gemini-Agenten ausgeführt; der Cloudflare-Agent bleibt davon unberührt.
+
 ## Version 1.16.1 - Groq und Cloudflare Workers AI als KI-Anbieter ergänzt
 - Groq-Modellabfrage robuster gemacht: explizite LunaGPT-Clientkennung, begrenztes Timeout und verständliche Diagnose bei HTTP 403/Cloudflare Error 1010; gespeicherte Modell-ID bleibt bei fehlgeschlagener Abfrage erhalten und manuelle Modellwahl möglich.
 - Groq über die OpenAI-kompatible Chat-Completions-API als separaten KI-Anbieter integriert.
