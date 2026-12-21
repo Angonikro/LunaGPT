@@ -1,5 +1,32 @@
 # Änderungsprotokoll
 
+## Version 1.16.1 - Groq und Cloudflare Workers AI als KI-Anbieter ergänzt
+- Groq-Modellabfrage robuster gemacht: explizite LunaGPT-Clientkennung, begrenztes Timeout und verständliche Diagnose bei HTTP 403/Cloudflare Error 1010; gespeicherte Modell-ID bleibt bei fehlgeschlagener Abfrage erhalten und manuelle Modellwahl möglich.
+- Groq über die OpenAI-kompatible Chat-Completions-API als separaten KI-Anbieter integriert.
+- Eigenen Groq-API-Schlüssel und separate Modell-Auswahl ergänzt; verfügbare Modelle werden über Groqs Models-API geladen, manuelle Modell-IDs bleiben möglich.
+- Separate Groq-Diagnoseausgabe für Anfragen, Werkzeugaufrufe, Werkzeugergebnisse und Fehler ergänzt; standardmäßig ausgeschaltet.
+- Groq-Agentenpfad mit den vorhandenen LunaGPT-AgentTools ergänzt. Die Werkzeugnutzung richtet sich nach der Function-Calling-Unterstützung des ausgewählten Groq-Modells.
+- Groq im Programmiermodus an den zentralen einstellbaren Programmiermodus-Timeout angebunden; normale Chat-Anfragen besitzen eine eigene Anfrage-Timeout-Begrenzung.
+- Groq-Zugangsdaten, Modellwahl und Diagnoseeinstellung getrennt von GPT, Gemini, GitHub Copilot, Cloudflare und Ollama gespeichert.
+- README um Einrichtung, API-Schlüssel, Modellwahl, Diagnose, Timeout und Nutzungshinweise für Groq ergänzt.
+# Cloudflare Workers AI
+- Cloudflare Workers AI als eigenständigen KI-Anbieter ergänzt; Zugangsdaten, Modellwahl, Chat-Historie und Diagnoseeinstellung werden separat von GPT, Gemini, GitHub Copilot und Ollama gespeichert.
+- Cloudflare-Konto-ID und API-Token können in den Einstellungen eingetragen werden; das API-Token wird im Eingabefeld verdeckt dargestellt.
+- Verfügbare Workers-AI-Textgenerierungsmodelle werden automatisch aus dem Cloudflare-Modellkatalog geladen. Die Modell-Auswahl bleibt editierbar und unterstützt manuelle Modell-IDs.
+- Chat-Completions-Anbindung an Cloudflare Workers AI ergänzt. Normale Chatnachrichten werden ohne Werkzeugdefinitionen übertragen.
+- Function Calling mit den vorhandenen LunaGPT-AgentTools ergänzt. Modelle mit kompatibler Werkzeugunterstützung können freigegebene Datei-, Projekt-, Dokumenten- und Browserwerkzeuge verwenden; die tatsächliche Unterstützung hängt vom ausgewählten Cloudflare-Modell ab.
+- Eigene Cloudflare-Diagnoseausgabe ergänzt: Anfragen, Function Calls, Werkzeugergebnisse, Verbrauchsdaten und Fehler können separat im Chat protokolliert werden. Standardmäßig ist die Diagnose ausgeschaltet.
+- Cloudflare-Modellkatalog kann über die gemeinsame Aktualisieren-Schaltfläche in der Chat-Kopfzeile neu geladen werden.
+- Modellfilter korrigiert: Alle Cloudflare-Workers-AI-Textmodelle mit `@cf/`-ID werden angezeigt. Optionale Provider-Metadaten dürfen kostenlose oder kostenpflichtige Modelle nicht mehr aus der Auswahl herausfiltern.
+- Cloudflare-Modellliste korrigiert: Verwendet ausschließlich den dokumentierten Account-Endpunkt `/accounts/{account_id}/ai/models` mit `modality=text-generation`; der öffentliche AI-Gateway-Katalog wird nicht mehr als Quelle verwendet. Die Seitennavigation richtet sich nach `result_info.count`, `total_count`, `per_page` und `page`. Alle `@cf/`-Textmodelle werden unabhängig vom Preis angezeigt.
+- Cloudflare-Modellliste wird jetzt auch automatisch beim Programmstart geladen, wenn Cloudflare bereits als Anbieter ausgewählt ist.
+- Ungültige, zuvor gespeicherte Drittanbieter-Modell-IDs werden beim Laden durch ein gültiges Workers-AI-Modell ersetzt; Chat-Aufrufe mit Nicht-`@cf/`-IDs werden aus Kostenschutz blockiert.
+- Cloudflare Function Calling: Unbekannte Modelle werden zunächst mit Werkzeugen getestet. Erfolgreiche Werkzeugaufrufe und erkannte Nichtunterstützung werden pro Modell gespeichert. Bei nicht unterstützenden Modellen startet LunaGPT bei eindeutigen einfachen Navigationsbefehlen den sichtbaren Browser-Agenten als Rückfall; bei anderen Werkzeugaufträgen erscheint ein Hinweis zum Modellwechsel. Andere Anbieter bleiben unberührt.
+- Separat zuschaltbare Cloudflare-Websuche ergänzt: Bei aktivem Schalter werden über den konfigurierten SearXNG-Server Suchergebnisse und passende Webseiteninhalte abgerufen und als Recherchekontext an Cloudflare übergeben. Der Schalterzustand wird unabhängig von den anderen KI-Anbietern gespeichert.
+- Cloudflare-Websuche bedarfsgerecht gemacht: Bei aktiviertem Schalter wird SearXNG nur bei Fragen mit erkennbarem Aktualitäts- oder Recherchebedarf aufgerufen, nicht bei Begrüßungen oder allgemeinen Wissens-/Programmierfragen.
+- Einfache Browser-Navigation bei Cloudflare vom Function Calling entkoppelt: eindeutige Befehle wie „öffne Wikipedia“ werden direkt an den sichtbaren Browser-Agenten übergeben; dafür ist keine Werkzeugaufruf-Unterstützung des Cloudflare-Modells erforderlich.
+- Bestehende Anbieter-Konfigurationen und deren getrennte Verarbeitungspfade bleiben unverändert.
+
 ## Version 1.16.0 - Dokumentenwerkstatt - Browser-Agenten 
 - Sichtbaren Browser-Agent direkt in LunaGPT integriert (QtWebEngine).
 - Browser-Navigation mit Zurück, Vorwärts, Neu laden, Startseite und Adresszeile ergänzt.
@@ -917,3 +944,9 @@
 - Dateiwerkzeuge können angehängte Originaldateien unverändert in den Arbeitsbereich kopieren.
 - ZIP- und DEB-Archive werden mit Pfad-, Mengen- und Größenprüfungen extrahiert.
 - Datenbank-Fix und Streaming-Responses-API bleiben erhalten.
+
+## 1.16.1 – Groq als KI-Anbieter ergänzt
+- Groq über die OpenAI-kompatible API als eigenständigen KI-Anbieter mit separatem API-Schlüssel und Modellwahl integriert.
+- Verfügbare Modelle können über Groqs API geladen oder bei Bedarf manuell ausgewählt werden.
+- Groq unterstützt Chat sowie – abhängig von den Fähigkeiten des gewählten Modells – LunaGPT-AgentTools für Programmier-, Datei-, Dokumenten- und Browseraufgaben.
+- Separate Groq-Diagnoseausgabe und Verwendung des zentralen Programmiermodus-Timeouts ergänzt.

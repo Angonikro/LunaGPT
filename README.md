@@ -1,8 +1,8 @@
-# LunaGPT 1.16.0
+# LunaGPT 1.16.1
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
-LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldung und GitHub-Copilot-Integration über das offizielle Copilot SDK, lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
+LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini-Anbindung, GitHub-Copilot-Integration über das offizielle Copilot SDK sowie Cloudflare Workers AI und Groq. Dazu kommen lokale Chat-Historie, Datei-Anhänge, Sprachein- und -ausgabe, Themes sowie KI-gestützte Dateiwerkzeuge.
 
 ![LunaGPT](lunagpt1.png)
 
@@ -26,6 +26,8 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
   - [3a. SDK-Verbindung testen](#3a-sdk-verbindung-testen)
   - [4. In LunaGPT verwenden](#4-in-lunagpt-verwenden)
   - [Google Gemini](#google-gemini)
+  - [Cloudflare Workers AI](#cloudflare-workers-ai)
+  - [Groq](#groq)
   - [Ollama (lokaler KI-Anbieter)](#ollama-lokaler-ki-anbieter)
   - [Optionale Internetsuche mit Ollama (SearXNG)](#optionale-internetsuche-mit-ollama-searxng)
   - [Festgelegte Adresse und wichtige Hinweise](#festgelegte-adresse-und-wichtige-hinweise)
@@ -76,7 +78,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - Ollama-Internetsuche: Originalfrage und SearXNG-Recherche werden getrennt übergeben; Suchtreffer bleiben Quellenmaterial im Systemkontext und verändern nicht die Nutzernachricht.
 - Anbieterbezogene Websuche: GPT verwendet die integrierte OpenAI-Websuche, Ollama seine separate Suche pro Nachricht über SearXNG und Gemini sowie GitHub Copilot jeweils einen eigenen, dauerhaft gespeicherten Websuche-Schalter für SearXNG. In der Oberfläche wird der passende Schalter abhängig vom aktiven KI-Anbieter angezeigt.
 - Gemini-Bildanhänge: PNG, JPEG, WebP und GIF werden zusammen mit der aktuellen Nachricht direkt an Gemini übertragen.
-- Unabhängig zuschaltbare Diagnoseausgaben für Ollama, GitHub Copilot, Gemini und GPT: Werkzeugaufrufe und -ergebnisse werden bei aktivierter Option im jeweiligen Chat protokolliert.
+- Unabhängig zuschaltbare Diagnoseausgaben für Ollama, GitHub Copilot, Gemini, Cloudflare, Groq und GPT: Werkzeugaufrufe und -ergebnisse werden bei aktivierter Option im jeweiligen Chat protokolliert.
 - Gemini-Programmiermodus: aufgabenbezogene Auswahl der benötigten LunaGPT-Werkzeuge und präzisere Anweisungen für Projektzugriff, Dateiänderungen, Tests und Builds.
 - Zweisprachiges Rechtsklick-Kontextmenü im Projektmanager-Editor (Deutsch/Englisch) mit Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen, Löschen und Alles auswählen.
 - Ausführliche integrierte Hilfe mit Schritt-für-Schritt-Anleitung für Chats, Arbeitsbereich, Projektstart und Paketierung
@@ -88,6 +90,8 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini Anmeldu
 - GitHub Copilot als dritter KI-Anbieter mit automatischer und manueller Modellwahl, Allgemein- und Programmiermodus sowie den vorhandenen LunaGPT-Dateiwerkzeugen.
 - GitHub-Copilot-Programmieraufträge verwenden den einstellbaren Programmiermodus-Timeout statt des SDK-Standardlimits von 60 Sekunden; bereits empfangene finale Antworten werden auch dann übernommen, wenn das nachgelagerte `session.idle`-Ereignis ausbleibt.
 - Anmeldung Google-Gemini
+- Anmeldung bei Groq
+- Anmeldung bei Cloudflare Workers AI
 - Google-Gemini-Programmieraufträge verwenden dieselbe einstellbare Timeout-Grenze wie Ollama und GitHub Copilot (5–30 Minuten); es gibt keine separate Gemini-Timeout-Einstellung.
 - Englische Lokalisierung der Gemini- und GitHub-Copilot-Einstellungen vervollständigt: Modellbeschriftungen, API-Schlüssel-Hinweise, automatische Modellauswahl, Tooltips und Statusmeldungen werden übersetzt; die dynamische Anzahl geladener Modelle wird korrekt angezeigt.
 - Englische Anzeigeformate für Ollama-Kontextgröße und Programmiermodus-Timeout ergänzt (Komma als Tausendertrennzeichen sowie „minutes“/„tokens“).
@@ -343,6 +347,54 @@ Der Schlüssel wird wie die übrigen LunaGPT-Einstellungen lokal in der Konfigur
 
 **Fehlerbehebung:** Bei einer Meldung wie `parameters.required[0]: property is not defined` war das an Gemini übergebene Funktionsschema ungültig. LunaGPT normalisiert die Parametertypen jetzt auf das Gemini-Schemaformat und prüft Pflichtfelder vor dem API-Aufruf.
 
+### Cloudflare Workers AI
+
+LunaGPT kann Cloudflare Workers AI als eigenständigen KI-Anbieter verwenden. Die Anbindung nutzt den OpenAI-kompatiblen Chat-Completions-Endpunkt von Cloudflare. Cloudflare besitzt eigene Zugangsdaten, Modellwahl, Chat-Historie und Diagnoseeinstellung. Die Konfigurationen von GPT/OpenAI, Google Gemini, GitHub Copilot und Ollama werden dadurch nicht ersetzt oder gemeinsam verwendet.
+
+**Einrichtung**
+
+1. In Cloudflare ein Workers-AI-API-Token mit den benötigten Workers-AI-Berechtigungen erstellen. Das Token wird nur lokal in LunaGPT hinterlegt.
+2. In LunaGPT **Einstellungen → KI-Anbieter** öffnen und **Cloudflare Workers AI** auswählen.
+3. Die **Cloudflare-Konto-ID** und den **Cloudflare-API-Token** eintragen.
+4. Über die Modell-Auswahl den Modellkatalog laden. Die Liste enthält verfügbare Workers-AI-Textgenerierungsmodelle; die Modell-ID kann auch manuell eingetragen werden. Die Auswahl verwendet Cloudflares kontoabhängige Model-Search-API `/accounts/{account_id}/ai/models/search`. Die Abfrage nutzt Cloudflares dokumentierte Seitennavigation (`page`/`per_page`) und verarbeitet bis zu 20 Ergebnisseiten. Das kanonische Feld `model_id` wird bevorzugt; alternative ID-/Autor-Felder werden nur bei eindeutiger Zuordnung verwendet. Unbekannte Task-/Modality-Bezeichnungen führen nicht zum pauschalen Verwerfen, eindeutig nicht-textbasierte Aufgaben werden ausgeschlossen. Angezeigt werden ausschließlich echte `@cf/`-Workers-AI-Modelle; Nicht-Workers-AI-Modelle werden nicht künstlich umgeschrieben. Eine Preisfilterung findet nicht statt. Der Katalog wird auch beim Programmstart automatisch geladen. Ungültige alte Drittanbieter-Auswahlen werden ersetzt und vor kostenpflichtigen Fehlaufrufen geschützt.
+5. Cloudflare Workers AI als Anbieter auswählen und den Chat starten.
+
+**Werkzeuge und Agentenfunktionen**
+
+Bei normalen Chatnachrichten wird die Chat-Completions-API ohne Werkzeugdefinitionen aufgerufen. Für Aufgaben, die Datei-, Projekt-, Dokumenten- oder Browseraktionen benötigen, kann LunaGPT die vorhandenen AgentTools über Function Calling bereitstellen. Das ausgewählte Cloudflare-Modell muss kompatible Werkzeugaufrufe unterstützen. Die Verfügbarkeit dieser Funktion hängt vom Modell ab; wenn ein Modell keine kompatiblen Werkzeugaufrufe unterstützt, zeigt LunaGPT eine entsprechende Fehlermeldung an. LunaGPT prüft unbekannte Modelle bei der ersten Werkzeugaufgabe und merkt sich die erkannte Unterstützung pro Modell. Bei einem Modell ohne Function Calling werden einfache, eindeutige Browser-Navigationsbefehle wie „öffne Wikipedia“ direkt an den sichtbaren Browser-Agenten übergeben; bei anderen Werkzeugaufträgen fordert LunaGPT zum Wechsel auf ein unterstützendes Modell auf. Vorhandene Projektpfad- und Lese-/Schreibfreigaben von LunaGPT bleiben verbindlich.
+
+Unter **Cloudflare-Diagnoseausgabe im Chat anzeigen** können auf Wunsch Anfragen, Function Calls, Werkzeugergebnisse, Verbrauchsdaten und Fehler im jeweiligen Chat protokolliert werden. Die Option ist standardmäßig ausgeschaltet.
+
+Die optionale **Cloudflare-Websuche** lässt sich separat in der Chat-Kopfzeile ein- und ausschalten. Bei eingeschalteter Suche verwendet LunaGPT den in den Einstellungen konfigurierten SearXNG-Server, ruft passende Webseiten ab und übergibt die gefundenen Inhalte als Recherchekontext an Cloudflare. Der Schalterzustand wird unabhängig von den Websuche-Einstellungen der anderen KI-Anbieter gespeichert. Bei ausgeschalteter Suche wird keine zusätzliche SearXNG-Recherche ausgeführt. Bei eingeschalteter Suche entscheidet LunaGPT anhand der Frage, ob eine Recherche nötig ist; Begrüßungen und allgemeine Fragen lösen nicht automatisch eine Suche aus. Einfache, eindeutige Befehle wie „öffne Wikipedia“ werden direkt an den sichtbaren Browser-Agenten übergeben und benötigen kein Function Calling des Cloudflare-Modells.
+
+**Hinweise zu Zugangsdaten und Nutzung**
+
+Die Konto-ID und das API-Token werden in den lokalen LunaGPT-Einstellungen gespeichert. Das API-Token wird im Einstellungsdialog verdeckt angezeigt. Cloudflare benötigt eine Internetverbindung; Modellangebot, Nutzungsgrenzen und Kosten richten sich nach dem Cloudflare-Konto und dem Workers-AI-Tarif. LunaGPT übernimmt keine Anmeldung und keine Zugangsdaten von den anderen KI-Anbietern.
+
+### Groq
+
+LunaGPT unterstützt Groq als eigenständigen KI-Anbieter über die OpenAI-kompatible Groq-API. Groq verwendet einen eigenen API-Schlüssel, eine eigene Modellwahl, einen eigenen Chatverlauf und eine separate Diagnoseoption. Die Einstellungen und Verarbeitungspfade von GPT/OpenAI, Google Gemini, GitHub Copilot, Cloudflare Workers AI und Ollama bleiben davon getrennt.
+
+**Einrichtung**
+
+1. Unter [Groq Console – API Keys](https://console.groq.com/keys) einen API-Schlüssel erstellen.
+2. In LunaGPT **Einstellungen → KI-Anbieter** öffnen und Groq auswählen.
+3. Den Groq-API-Schlüssel eintragen. Das Eingabefeld verdeckt den Schlüssel.
+4. Über die Modell-Auswahl die verfügbaren Modelle mit dem API-Schlüssel laden. Die Liste wird über Groqs OpenAI-kompatiblen Models-Endpunkt abgerufen; die Modell-ID kann bei Bedarf auch manuell eingetragen werden.
+5. In der Chat-Kopfzeile Groq als KI-Anbieter auswählen und das gewünschte Modell verwenden.
+
+**Chat, Werkzeuge und Diagnose**
+
+Normale Chatnachrichten werden über Groqs Chat-Completions-API übertragen. Im Programmiermodus kann Groq – sofern das ausgewählte Modell Function Calling unterstützt – die vorhandenen LunaGPT-AgentTools für freigegebene Datei-, Projekt-, Dokumenten- und Browseraufgaben verwenden. Die Werkzeugverfügbarkeit hängt vom Modell und dessen Groq-Funktionsumfang ab; nicht jedes Modell unterstützt alle Agentenfunktionen.
+
+Die Option **Groq-Diagnoseausgabe im Chat anzeigen** protokolliert bei Aktivierung die Groq-Anfragen, Werkzeugaufrufe, Werkzeugergebnisse und Fehler im jeweiligen Chat. Sie ist standardmäßig ausgeschaltet.
+
+Für Groq im Programmiermodus gilt dieselbe einstellbare Timeout-Grenze wie bei den anderen integrierten Anbietern. Der Wert wird zentral unter **Programmiermodus-Timeout** eingestellt; Groq verwendet diese Grenze für den Agentenlauf. Der normale Chat besitzt zusätzlich eine eigene Anfrage-Timeout-Begrenzung.
+
+**Hinweise zu Zugangsdaten und Nutzung**
+
+Der API-Schlüssel wird lokal in den LunaGPT-Einstellungen gespeichert und im Einstellungsdialog verdeckt angezeigt. Groq benötigt eine Internetverbindung. Verfügbare Modelle, Rate-Limits, kostenlose Kontingente und mögliche Kosten richten sich nach dem Groq-Konto und den jeweils geltenden Groq-Tarifbedingungen. LunaGPT schaltet keine kostenpflichtige Nutzung eigenständig frei und übernimmt keine Zugangsdaten anderer KI-Anbieter.
+
 ### Ollama (lokaler KI-Anbieter)
 
 Ab Version 1.13.4 kann in **Einstellungen → KI-Anbieter** zwischen **GPT / OpenAI** und **Ollama (lokal)** gewählt werden. Beide Anbieter verwenden getrennte Verarbeitungspfade und getrennte Modell-/Verbindungswerte.
@@ -358,7 +410,7 @@ LunaGPT kann bei Ollama-Nachrichten optional eine selbst gehostete SearXNG-Suche
 - SearXNG wird lokal unter `http://127.0.0.1:8888` betrieben. Diese Adresse ist in LunaGPT 1.13.8 bereits voreingestellt.
 - Auf dem hier verwendeten Raspberry Pi ist Port `8080` durch den vorhandenen Dienst `webproxy.service` belegt. Der Prozess `/usr/bin/node /opt/Web_Proxy/proxy.js 8080 2222` gehört zu diesem Web-Proxy. **Diesen Dienst nicht beenden, deaktivieren oder umkonfigurieren.**
 - Port `2222` gehört ebenfalls zum vorhandenen Web-Proxy und bleibt unverändert.
-- Die nachfolgende Anleitung dokumentiert die auf Raspberry Pi 500 / Debian 13 (Trixie, ARM64, Python 3.13) erfolgreich getestete Installation. SearXNG wird aus dem offiziellen Git-Repository installiert.
+- Die nachfolgende Anleitung beschreibt die Installation unter Debian 13 (Trixie, ARM64, Python 3.13). SearXNG wird aus dem offiziellen Git-Repository installiert.
 - Die Befehle setzen eine Internetverbindung und sudo-Rechte voraus.
 
 ### 1. Systempakete installieren
@@ -550,6 +602,75 @@ LunaGPT ruft die Suchergebnisse im JSON-Format ab und kann passende Webseiteninh
 
 ### Fehlerdiagnose und Verwaltung
 
+#### SearXNG bei such Problem Automatische Reparatur bei CAPTCHA oder leeren Suchergebnissen
+
+Wenn SearXNG erreichbar ist, die normale JSON-Suche aber `results: []` zurückgibt, können einzelne Suchanbieter die Anfragen blockieren. Typische Beispiele sind `duckduckgo: CAPTCHA` und `google cse: Suspended: too many requests`. In diesem Fall können Bing, Brave und Yahoo als verwendete Engines eingestellt werden. Die folgende Reparatur ist für die hier beschriebene Installation unter `/usr/local/searxng` und den Dienst `searxng.service` vorgesehen. Sie ändert weder LunaGPT noch `webproxy.service` oder Port 8080.
+
+**Wichtig:** Vorher prüfen, ob die drei Anbieter einzeln Ergebnisse liefern:
+
+```bash
+for e in bing brave yahoo; do
+  echo "===== $e ====="
+  curl -sS --max-time 20 \
+    "http://127.0.0.1:8888/search?q=Raspberry+Pi&format=json&engines=$e" \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); print('Ergebnisse:',len(d.get('results', [])))"
+done
+```
+
+Wenn Bing, Brave und Yahoo einzeln Ergebnisse liefern, kann die Konfiguration mit **einem einzigen Terminalblock** automatisch angepasst werden. Der Block erstellt zuerst eine datierte Sicherung, behält die übrigen Einstellungen bei, setzt die drei Engines als einzige verwendete Suchanbieter, prüft die YAML-Datei, startet SearXNG neu und testet anschließend die normale Suche:
+
+```bash
+sudo /usr/local/searxng/searx-pyenv/bin/python - <<'PY'
+import os
+import shutil
+from datetime import datetime
+from pathlib import Path
+import yaml
+
+path = Path('/etc/searxng/settings.yml')
+if not path.is_file():
+    raise SystemExit(f'FEHLER: {path} wurde nicht gefunden.')
+
+backup = path.with_name(
+    'settings.yml.backup-' + datetime.now().strftime('%Y%m%d-%H%M%S')
+)
+shutil.copy2(path, backup)
+
+with path.open(encoding='utf-8') as stream:
+    config = yaml.safe_load(stream) or {}
+
+config['use_default_settings'] = {
+    'engines': {'keep_only': ['bing', 'brave', 'yahoo']}
+}
+config['engines'] = [
+    {'name': 'bing', 'disabled': False},
+    {'name': 'brave', 'disabled': False},
+    {'name': 'yahoo', 'disabled': False},
+]
+
+tmp = path.with_name(path.name + '.tmp')
+tmp.write_text(
+    yaml.safe_dump(config, sort_keys=False, allow_unicode=True),
+    encoding='utf-8'
+)
+# Vor dem Ersetzen sicherstellen, dass die Datei gültiges YAML ist.
+with tmp.open(encoding='utf-8') as stream:
+    yaml.safe_load(stream)
+os.replace(tmp, path)
+print('SearXNG-Konfiguration angepasst.')
+print(f'Sicherung: {backup}')
+PY
+sudo systemctl restart searxng
+sleep 3
+curl -sS 'http://127.0.0.1:8888/search?q=Raspberry+Pi&format=json' \
+  | python3 -c "import sys,json; d=json.load(sys.stdin); print('Ergebnisse:',len(d.get('results', []))); print('Suchmaschinen:',sorted({e for r in d.get('results', []) for e in r.get('engines', [])}))"
+```
+
+Erfolgreich ist die Reparatur, wenn die letzte Ausgabe eine positive Ergebniszahl und `['bing', 'brave', 'yahoo']` (oder eine Teilmenge davon) anzeigt. Die tatsächliche Zahl der Ergebnisse kann je nach Anbieter und Suchanfrage variieren. Wenn der Test fehlschlägt, die Diagnose mit `sudo journalctl -u searxng -n 80 --no-pager` prüfen.
+
+Die Sicherung wird unter `/etc/searxng/settings.yml.backup-JJJJMMTT-HHMMSS` abgelegt. Zum Zurückspielen einer konkreten Sicherung kann diese Datei nach `/etc/searxng/settings.yml` kopiert und SearXNG anschließend neu gestartet werden. Den Namen der Sicherung vorher mit `ls -lt /etc/searxng/settings.yml.backup-*` ermitteln.
+
+
 - **HTTP 426 auf Port 8080:** Auf dem hier beschriebenen System antwortet dort `webproxy.service`, nicht SearXNG. Den Proxy nicht stoppen oder verändern. SearXNG muss auf Port `8888` laufen.
 - **HTTP 400 bei `format=json`:** Prüfen, ob `json` unter `search.formats` in `/etc/searxng/settings.yml` eingetragen ist und der Dienst neu gestartet wurde.
 - **Verbindung zu Port 8888 fehlgeschlagen:** `sudo systemctl status searxng --no-pager` und `sudo journalctl -u searxng -n 80 --no-pager` prüfen.
@@ -573,7 +694,7 @@ Das Zeitlimit kann unter **Einstellungen → Timeout im Programmiermodus** angep
 - Der Programmiermodus soll nur ein nachweislich verfügbares GUI-Toolkit verwenden. Fehlen die angeforderten GTK-Entwicklungsdateien, muss LunaGPT dies melden, statt nicht vorhandene Header oder Compileroptionen zu erfinden.
 - CMake-Konfiguration, Build und Programmstart erfolgen als getrennte Werkzeugaufrufe. Zusammengesetzte Shell-Befehle mit Semikolon oder `&&` werden nicht verwendet.
 - Wenn ein neues Projekt eindeutig in genau einem direkten Unterordner mit `CMakeLists.txt` liegt und die KI beim ersten CMake-Aufruf die Registrierung vergessen hat, erkennt die Build-Ausführung diesen Unterordner als Projektstamm und speichert die Zuordnung für den Chat.
-- Ob das Programmieren funktioniert hängt vom Ollama Modell ab, leider kann ich auf meinen Raspberry PI500 das Programmieren begrenzt testen, aber die gemma Modelle waren am besten.
+- Ob das Programmieren funktioniert, hängt vom verwendeten Ollama-Modell und dessen Fähigkeiten ab.
 
 ### CMake-Builds
 Bei ausdrücklich angeforderten CMake-Builds verfolgt LunaGPT die tatsächlichen Schritte Analyse, Konfiguration, Kompilierung und Programmstart. Eine reine Textantwort des Modells beendet den Auftrag nicht vorzeitig. Fehlerausgaben werden zur gezielten Korrektur an das Modell zurückgegeben.
@@ -720,7 +841,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.16.0_all.deb
+sudo apt install ./lunagpt_1.16.1_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -817,8 +938,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.16.0_all.deb
-dpkg-deb -c dist/lunagpt_1.16.0_all.deb
+dpkg-deb -I dist/lunagpt_1.16.1_all.deb
+dpkg-deb -c dist/lunagpt_1.16.1_all.deb
 ```
 
 ## Projektstruktur

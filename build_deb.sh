@@ -1,5 +1,5 @@
 #!/bin/sh
-# LunaGPT development line 1.16.0; actual package version comes from lunagpt/version.py.
+# LunaGPT development line 1.16.1; actual package version comes from lunagpt/version.py.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="$ROOT/dist"
@@ -34,5 +34,8 @@ cp "$ROOT/README.md" "$STAGE/usr/share/doc/lunagpt/README.md"
 cp "$ROOT/CHANGELOG.md" "$STAGE/usr/share/doc/lunagpt/CHANGELOG.md"
 cp "$ROOT/share/applications/lunagpt.desktop" "$STAGE/usr/share/applications/"
 cp "$ROOT/share/icons/hicolor/256x256/apps/lunagpt.svg" "$STAGE/usr/share/icons/hicolor/256x256/apps/"
+# Desktop launchers and icons must be world-readable for desktop environments.
+chmod 644 "$STAGE/usr/share/applications/lunagpt.desktop" \
+  "$STAGE/usr/share/icons/hicolor/256x256/apps/lunagpt.svg"
 dpkg-deb --build --root-owner-group "$STAGE" "$OUT/lunagpt_${VERSION}_all.deb"
 echo "Built: $OUT/lunagpt_${VERSION}_all.deb"
