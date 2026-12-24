@@ -6946,6 +6946,16 @@ def _is_browser_task(value):
     return any(re.search(pattern, text) for pattern in patterns)
 
 
+def _ollama_browser_open_only_request(value):
+    """Erkennt reine Browser-Startaufträge, für die keine Modell-Fortsetzung nötig ist."""
+    text = " ".join(str(value or "").casefold().split()).strip(" .!?;:")
+    return bool(re.fullmatch(
+        r"(?:bitte\s+)?(?:öffne|oeffne|öffnen|oeffnen|starte|starten)\s+"
+        r"(?:bitte\s+)?(?:den\s+)?(?:browser|webbrowser)(?:\s+bitte)?",
+        text,
+    ))
+
+
 def _messages_use_programming_mode(messages):
     """Erkennt den UI-Modus anhand des von LunaGPT gesetzten Systemprompts."""
     for item in messages or []:
@@ -7444,6 +7454,47 @@ def _ollama_text_tool_calls(content, available_tools):
         source = source.strip()
         if not source:
             continue
+
+        # Qwen3-Coder kann Werkzeugaufrufe als XML-artigen Text ausgeben,
+        # z. B. <function=create_project_folder> mit <parameter=path>...
+        # Diese Darstellung wird nur als Datenformat gelesen. Werkzeugname,
+        # Pflichtparameter und Typen werden anschließend wie bei JSON gegen
+        # die aktive Allowlist und das jeweilige Parameterschema geprüft.
+        xml_function = re.search(
+            r"<function=([A-Za-z_][A-Za-z0-9_]*)\s*>(.*?)</function>",
+            source, flags=re.IGNORECASE | re.DOTALL,
+        )
+        if xml_function:
+            xml_name = xml_function.group(1).strip()
+            xml_body = xml_function.group(2)
+            xml_args = {}
+            xml_valid = True
+            for parameter_match in re.finditer(
+                    r"<parameter=([A-Za-z_][A-Za-z0-9_]*)\s*>(.*?)</parameter>",
+                    xml_body, flags=re.IGNORECASE | re.DOTALL):
+                parameter_name = parameter_match.group(1).strip()
+                if parameter_name in xml_args:
+                    xml_valid = False
+                    break
+                raw_value = parameter_match.group(2).strip()
+                spec = ((allowed.get(xml_name) or {}).get("parameters") or {}).get("properties", {}).get(parameter_name, {})
+                expected_type = spec.get("type") if isinstance(spec, dict) else None
+                if expected_type == "string" or expected_type is None:
+                    value = raw_value
+                else:
+                    try:
+                        value = json.loads(raw_value)
+                    except (TypeError, ValueError):
+                        xml_valid = False
+                        break
+                xml_args[parameter_name] = value
+            if xml_valid and xml_args:
+                before = len(normalized)
+                if not add_candidate({"name": xml_name, "arguments": xml_args}):
+                    del normalized[before:]
+                else:
+                    continue
+
         # Erst den normalen Einzelfall versuchen (einschließlich JSON-Array).
         # Qwen kann rohe Zeilenumbrueche in JSON-Stringwerten liefern,
         # insbesondere im mehrzeiligen Inhalt von write_project_file.
@@ -8780,6 +8831,21 @@ def _ollama_agent_run(config, model, messages, attachments, chat_id, workspace_d
                 "arguments": args,
                 "result": result,
             })
+            if (
+                name == "browser_action"
+                and _ollama_browser_open_only_request(latest_user_text)
+                and isinstance(result, dict)
+                and result.get("success")
+                and str(result.get("action") or args.get("action") or "").casefold() == "open"
+            ):
+                # Beim bloßen Öffnen des Browsers ist nach erfolgreicher Navigation
+                # keine zweite LLM-Runde nötig. Das vermeidet einen unnötigen
+                # Kontextaufbau mit Browser-DOM und älterem Chatverlauf.
+                title = str(result.get("title") or "Browser").strip()
+                answer = f"{title} wurde im Browser geöffnet."
+                protocol_event("final_answer", {"request_number": request_number, "content": answer})
+                protocol_event("agent_finished", {"request_count": request_number})
+                return answer
             if (
                 name == "start_allowed_application"
                 and isinstance(result, dict)
@@ -14399,6 +14465,13 @@ class LunaBrowserDialog(QWidget):
                 else:
                     _diag("Browser-Agent: JavaScript lieferte Typ %s statt Text", type(raw_data).__name__)
                 text_value = str(data.get("text", "") or "").strip()
+                # Browserseiten können sehr groß sein. Der vollständige DOM-Text
+                # ist für die nächste Ollama-Runde unnötig und kann das konfigurierte
+                # num_ctx sprengen (HTTP 400: request exceeds available context size).
+                # 5.000 Zeichen lassen genügend Inhalt für die nächste Agentenaktion,
+                # ohne den gesamten Seiten-DOM in den Gesprächsverlauf zu kopieren.
+                if len(text_value) > 5000:
+                    text_value = text_value[:5000].rstrip() + "\n[Seiteninhalt gekürzt; bei Bedarf gezielt weiterlesen.]"
                 if len(text_value) < 80 and attempt < 3:
                     _diag("Browser-Agent: zu wenig Seitentext (%s Zeichen), weiterer Versuch %s", len(text_value), attempt + 2)
                     QTimer.singleShot(1200, lambda: page_result(message, attempt + 1))

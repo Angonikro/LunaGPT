@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## Version 1.16.3 - XML-artige Ollama-Werkzeugaufrufe bei qwen3-coder erkennen - Browser-Agent für Ollama angepasst
+- Ollamas Textparser erkennt zusätzlich Werkzeugaufrufe im XML-artigen Format `<function=werkzeugname>` mit `<parameter=parametername>`-Feldern.
+- Erkannte Argumente werden vor der Ausführung gegen die aktive Werkzeug-Allowlist sowie das vorhandene Parameterschema geprüft; ungültige und nicht freigegebene Aufrufe werden verworfen.
+- Die bestehende Erkennung nativer Ollama-Aufrufe, JSON-Textaufrufe und Python-ähnlicher Aufrufe bleibt erhalten.
+- README um die unterstützten Textformate und deren Sicherheitsprüfung ergänzt.
+- Browser-Aktion direkt abschließen: Wenn Ollama beispielsweise browser_action mit open aufruft und die Seite erfolgreich geöffnet wurde, wird die Aktion direkt abgeschlossen. Eine unnötige weitere Anfrage an Ollama entfällt.
+- Webseiteninhalte begrenzen: Die vom Browser zurückgegebenen Seitentexte werden auf maximal 5.000 Zeichen begrenzt. Dadurch gelangen keine übermäßig großen Webseiteninhalte in den Ollama-Kontext.
+- Kontextüberlastung verhindern: Die zusätzliche Belastung durch Browser-Ergebnisse wird reduziert. Damit wird der Fehler mit den 8.780 Tokens bei einem Limit von 8.192 Tokens vermieden.
 
 ## Version 1.16.2 - Gemini-Programmiermodus und Projektordner korrigiert
 - Gemini-Argumente für Projektordner- und Projektdateiwerkzeuge werden auch dann korrekt übernommen, wenn das Modell `folder_name` oder `file_path` statt `path` verwendet.

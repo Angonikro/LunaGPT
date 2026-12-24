@@ -1,4 +1,4 @@
-# LunaGPT 1.16.2
+# LunaGPT 1.16.3
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
@@ -688,6 +688,10 @@ SearXNG ist eine lokale Suchschnittstelle. Die Suche selbst greift auf externe S
 
 Das Zeitlimit kann unter **Einstellungen → Timeout im Programmiermodus** angepasst werden. Verfügbar sind 5, 10, 15, 20, 25 und 30 Minuten. Die Auswahl wird dauerhaft gespeichert; standardmäßig sind 15 Minuten eingestellt. Das Limit gilt für Ollama-Antworten im Programmiermodus und die dazugehörigen ausgeführten Projekt- und Build-Befehle.
 
+## Ollama-Werkzeugaufrufe im Textformat
+
+Ollama kann Werkzeugaufrufe normalerweise über das native `message.tool_calls`-Feld übertragen. Gibt ein Modell einen Aufruf stattdessen als JSON-Text, Python-ähnlichen Text oder XML-artigen Text mit `<function=...>` und `<parameter=...>` aus, versucht LunaGPT, die unterstützten Textformen zu erkennen. XML-artige Aufrufe werden nur ausgeführt, wenn der Werkzeugname in der für diesen Schritt freigegebenen Werkzeugliste steht und sämtliche Argumente das jeweilige Parameterschema erfüllen. Nicht freigegebene oder ungültige Aufrufe werden nicht ausgeführt. Die Erkennung ersetzt keine native Function-Calling-Unterstützung des Modells und garantiert nicht, dass jedes Modell zuverlässig programmiert.
+
 ## Ollama-Programmiermodus: C++-/GUI-Builds
 
 - Vor C++-GUI-Projekten ermittelt `analyze_project` die tatsächlich über `pkg-config` verfügbaren Entwicklungsbibliotheken (GTK 4, GTK 3, Qt 6/5 und SDL2) samt Version.
@@ -841,7 +845,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.16.2_all.deb
+sudo apt install ./lunagpt_1.16.3_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -938,8 +942,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.16.2_all.deb
-dpkg-deb -c dist/lunagpt_1.16.2_all.deb
+dpkg-deb -I dist/lunagpt_1.16.3_all.deb
+dpkg-deb -c dist/lunagpt_1.16.3_all.deb
 ```
 
 ## Projektstruktur
