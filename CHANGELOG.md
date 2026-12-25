@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## Version 1.16.4 - Ollama-Browser-Agent beschleunigt
+- Ollama-Browseraufträge verwenden jetzt einen eigenen kompakten Systemkontext statt des umfangreichen allgemeinen Gedächtnis- und Gesprächskontexts. Dadurch muss das lokale Modell vor dem ersten Browser-Werkzeugaufruf deutlich weniger Prompt-Inhalt auswerten.
+- Für den Start eines Browserauftrags wird nur die aktuelle Nutzernachricht übergeben. Werkzeugergebnisse bleiben im laufenden Agentenloop erhalten, sodass mehrstufige Navigation und Folgeaktionen innerhalb desselben Auftrags weiterhin funktionieren.
+- Die Änderung betrifft ausschließlich den Ollama-Browser-Agenten. Normale Ollama-Unterhaltungen, andere Ollama-Werkzeugaufträge, GPT, Gemini, GitHub Copilot, Cloudflare und Groq bleiben unverändert.
+- Browser-Sicherheitsregeln und die vorhandenen Browserfunktionen bleiben erhalten.
+- Der Browser-Agent kann jetzt auch mit allen KI Anbietern über die Eingabe geschlossen werden,z.B. mit beende den Browser.
+
 ## Version 1.16.3 - XML-artige Ollama-Werkzeugaufrufe bei qwen3-coder erkennen - Browser-Agent für Ollama angepasst
 - Ollamas Textparser erkennt zusätzlich Werkzeugaufrufe im XML-artigen Format `<function=werkzeugname>` mit `<parameter=parametername>`-Feldern.
 - Erkannte Argumente werden vor der Ausführung gegen die aktive Werkzeug-Allowlist sowie das vorhandene Parameterschema geprüft; ungültige und nicht freigegebene Aufrufe werden verworfen.

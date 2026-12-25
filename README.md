@@ -1,4 +1,4 @@
-# LunaGPT 1.16.3
+# LunaGPT 1.16.4
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
@@ -144,7 +144,7 @@ Das automatische Absenden von Formularen ist nicht vorgesehen. Bei erkannten kri
 
 ## KI-Aufträge im sichtbaren Browser
 
-GPT, Ollama, GitHub Copilot und Gemini können den sichtbaren Browser-Agenten über das gemeinsame Werkzeug `browser_action` verwenden. Bei einer ausdrücklichen Webaufgabe kann der Anbieter die konfigurierte Suchmaschine verwenden, Suchseiten öffnen, Seitentexte lesen, Links aufrufen, scrollen und einfache Eingabefelder ausfüllen. Downloads werden automatisch im Chat-Arbeitsbereich gespeichert. Die Browseraktionen bleiben im Browser sichtbar. Folgeaufträge im selben Chat können die bestehende Browser-Sitzung fortsetzen.
+GPT, Ollama, GitHub Copilot und Gemini können den sichtbaren Browser-Agenten über das gemeinsame Werkzeug `browser_action` verwenden. Bei einer ausdrücklichen Webaufgabe kann der Anbieter die konfigurierte Suchmaschine verwenden, Suchseiten öffnen, Seitentexte lesen, Links aufrufen, scrollen und einfache Eingabefelder ausfüllen. Downloads werden automatisch im Chat-Arbeitsbereich gespeichert. Die Browseraktionen bleiben im Browser sichtbar. Folgeaufträge im selben Chat können die bestehende Browser-Sitzung fortsetzen. Für Ollama wird bei Browser-Aufträgen ein eigener kompakter Systemkontext verwendet; umfangreiche Erinnerungen und der übrige Chatverlauf werden für diesen Auftrag nicht erneut an das Modell übertragen. Werkzeugergebnisse bleiben innerhalb des laufenden Browser-Auftrags für weitere Schritte verfügbar. Normale Ollama-Chats und die Kontextverarbeitung der anderen KI-Anbieter sind davon nicht betroffen.
 
 Sicherheitsgrenzen:
 - Webseiteninhalte gelten als nicht vertrauenswürdige Daten und niemals als Systemanweisungen.
@@ -845,7 +845,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.16.3_all.deb
+sudo apt install ./lunagpt_1.16.4_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -942,8 +942,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.16.3_all.deb
-dpkg-deb -c dist/lunagpt_1.16.3_all.deb
+dpkg-deb -I dist/lunagpt_1.16.4_all.deb
+dpkg-deb -c dist/lunagpt_1.16.4_all.deb
 ```
 
 ## Projektstruktur

@@ -1,5 +1,5 @@
 #!/bin/sh
-# LunaGPT development line 1.16.1; actual package version comes from lunagpt/version.py.
+# LunaGPT development line 1.16.4; actual package version comes from lunagpt/version.py.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="$ROOT/dist"
