@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## Version 1.16.5 - Ollama-Browser-Modus korrigiert
+- Behoben: Bei geöffnetem integriertem Browser wurde jede neue Ollama-Nachricht als Browserauftrag behandelt, auch wenn der Nutzer nur eine normale Gesprächsfrage stellte.
+- Die Ursache war die Verknüpfung des dauerhaften Browser-Sitzungsstatus mit der aufgabenbezogenen Aktivierung des Ollama-Browser-Agenten.
+- Ollama aktiviert den Browser-Agenten jetzt nur noch, wenn die aktuelle Nutzernachricht tatsächlich als Browserauftrag erkannt wird. Ein lediglich geöffnetes Browserfenster bleibt davon unabhängig.
+- Normale Ollama-Unterhaltungen verwenden dadurch weiterhin den normalen Chat-Systemprompt und erhalten keine Browser-Werkzeuganweisung. Ausdrückliche Browseraufträge und die vorhandenen Browserfunktionen bleiben erhalten.
+- Die Korrektur ist auf die gemeinsame Ollama-Steuerung beschränkt; andere KI-Anbieter und ihre Konfigurationen wurden nicht verändert.
+# Ollama-Browsersteuerung an die übrigen KI-Anbieter angeglichen
+- Behoben: Ollama erkannte ausdrückliche Aufträge wie „Öffne drei verschiedene Seiten in eigenen Tabs“ nicht zuverlässig, wenn weder das Wort „Browser“ noch eine URL genannt wurde. Solche Aufträge erhalten jetzt ebenfalls das vorhandene Browser-Werkzeug.
+- Ollama berücksichtigt Browser-Sitzungskontext für erkennbare Browser-Folgeaktionen, leitet aber gewöhnliche Chatnachrichten bei lediglich geöffnetem Browser weiterhin nicht an den Browser-Agenten um.
+- Die Browser-Anweisung fordert für mehrere unterschiedliche Seiten je einen eigenen `new_tab`-Aufruf mit einer unterschiedlichen URL und eine anschließende Kontrolle über `list_tabs`. Es gibt keine fest programmierte Webseitenliste.
+- Geändert wurden ausschließlich die Ollama-Browser-Auftragserkennung und deren Browser-Agent-Anweisung. Die gemeinsame Browser-Schnittstelle, andere KI-Anbieter, README und Versionsnummer bleiben unverändert.
+# Live-Formatierung von Ollama-Antworten korrigiert
+- Behoben: Während des Ollama-Streamings wurden Markdown-Listen und Internetadressen zunächst als einfacher Text angezeigt. Erst nach erneutem Öffnen des Chats wurden Formatierung und anklickbare Links sichtbar.
+- Der laufende Antworttext wird jetzt fortlaufend mit derselben Markdown-Umwandlung dargestellt wie gespeicherte Chatnachrichten. Dadurch sind Listen, Hervorhebungen und unterstützte Links bereits direkt nach dem Empfang formatiert.
+- Die Änderung betrifft ausschließlich die Live-Darstellung von Ollama-Antworten. Browser-Agent-Aktivierung, Browserwerkzeuge, Recherchegrenzen und andere KI-Anbieter bleiben unverändert.
+
 ## Version 1.16.4 - Ollama-Browser-Agent beschleunigt
 - Ollama-Browseraufträge verwenden jetzt einen eigenen kompakten Systemkontext statt des umfangreichen allgemeinen Gedächtnis- und Gesprächskontexts. Dadurch muss das lokale Modell vor dem ersten Browser-Werkzeugaufruf deutlich weniger Prompt-Inhalt auswerten.
 - Für den Start eines Browserauftrags wird nur die aktuelle Nutzernachricht übergeben. Werkzeugergebnisse bleiben im laufenden Agentenloop erhalten, sodass mehrstufige Navigation und Folgeaktionen innerhalb desselben Auftrags weiterhin funktionieren.

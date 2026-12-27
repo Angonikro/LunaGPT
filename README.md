@@ -1,4 +1,4 @@
-# LunaGPT 1.16.4
+# LunaGPT 1.16.5
 
 
 Zweisprachiger Desktop-Chatclient (Deutsch/Englisch) für Linux und Raspberry Pi. Die Sprache der Benutzeroberfläche lässt sich in den Einstellungen wählen und wird dauerhaft gespeichert. 
@@ -86,7 +86,7 @@ LunaGPT bietet ChatGPT-Anmeldung, lokale Ollama-Anbindung, Google-Gemini-Anbindu
 - Interne Projektsicherungen auflisten, lesen, vergleichen und nach Bestätigung wiederherstellen
 - Lokaler Projekt-Arbeitsmodus mit Analyse, gezielter Mehrdatei-Bearbeitung, Sicherungen und Syntaxprüfung
 - Anmeldung über „Mit ChatGPT anmelden“ im Browser
-- Anmeldung über Ollama möglich.
+- Anmeldung über Ollama möglich. Im moment nur Lokal.
 - GitHub Copilot als dritter KI-Anbieter mit automatischer und manueller Modellwahl, Allgemein- und Programmiermodus sowie den vorhandenen LunaGPT-Dateiwerkzeugen.
 - GitHub-Copilot-Programmieraufträge verwenden den einstellbaren Programmiermodus-Timeout statt des SDK-Standardlimits von 60 Sekunden; bereits empfangene finale Antworten werden auch dann übernommen, wenn das nachgelagerte `session.idle`-Ereignis ausbleibt.
 - Anmeldung Google-Gemini
@@ -845,7 +845,7 @@ Benötigt wird Debian 13 / Raspberry Pi OS mit ARM64 oder eine kompatible Debian
 
 ```bash
 sudo apt update
-sudo apt install ./lunagpt_1.16.4_all.deb
+sudo apt install ./lunagpt_1.16.5_all.deb
 ### Benötigte MBROLA-Sprachausgabe:
 sudo apt install mbrola mbrola-de4 mbrola-en1
 ```
@@ -942,8 +942,8 @@ Benötigt werden `dpkg-deb`, `zip` und `unzip` (auf Debian liefert das Paket `dp
 
 ```bash
 python3 -m py_compile lunagpt/main.py lunagpt/siwc.py lunagpt/version.py
-dpkg-deb -I dist/lunagpt_1.16.4_all.deb
-dpkg-deb -c dist/lunagpt_1.16.4_all.deb
+dpkg-deb -I dist/lunagpt_1.16.5_all.deb
+dpkg-deb -c dist/lunagpt_1.16.5_all.deb
 ```
 
 ## Projektstruktur
